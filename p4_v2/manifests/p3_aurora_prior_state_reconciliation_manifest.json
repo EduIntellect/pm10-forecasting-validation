@@ -1,0 +1,235 @@
+{
+  "task": "P3_AURORA_PRIOR_STATE_RECONCILIATION",
+  "task_type": "documentation_and_provenance_reconciliation",
+  "generated_utc": "2026-08-16",
+  "actions_prohibited_and_respected": [
+    "no_forecasting_experiments_run",
+    "no_metrics_recomputed",
+    "no_overleaf_modified",
+    "no_new_aurora_hypotheses_created",
+    "no_reinterpretation_from_memory",
+    "no_gates_executed",
+    "no_prior_aurora_artifacts_modified"
+  ],
+  "sources_searched": [
+    {
+      "repo": "EduIntellect/pm10-forecasting-validation",
+      "access": "attached (this session's designated repo)",
+      "history_scope": "full (7 commits, all branches)",
+      "result": "no Aurora-related content found anywhere in history"
+    },
+    {
+      "repo": "fedeg-umh-es/aurora-pm-station-corrector",
+      "access": "read-only anonymous clone (public repo), unshallowed to full history",
+      "history_scope": "full (13 commits, single branch main)",
+      "head_commit": "6f05ca63f1822fee210c455baa1072bfe66ccb82",
+      "result": "primary source of all recovered Aurora prior-state material"
+    },
+    {
+      "repo": "EduIntellect/pm10-validation-audit",
+      "access": "read-only anonymous clone (public repo)",
+      "head_commit": "cacb3de7703cc93600ded934565836db13ad0b0f",
+      "result": "unrelated PRISMA/Scopus audit pipeline; no Aurora/JEM/SUBMITTED_AND_FROZEN/FINALIZATION_ACTIVE content"
+    }
+  ],
+  "sources_inaccessible": [
+    {
+      "repo": "fedeg-umh-es/e2-met-validation",
+      "visibility": "internal",
+      "reason": "cross-owner attach blocked by session policy (session already holds an eduintellect-owned repo); anonymous read does not serve non-public repos",
+      "flag": "plausible location for E1 given naming; not confirmed"
+    },
+    {
+      "repo": "fedeg-umh-es/pm10-research-audits",
+      "visibility": "private",
+      "reason": "cross-owner attach blocked by session policy; anonymous read does not serve private repos",
+      "flag": "plausible location for JEM reconciliation / SUBMITTED_AND_FROZEN / FINALIZATION_ACTIVE / AURORA-NEXT given naming; not confirmed"
+    }
+  ],
+  "product_identity": {
+    "PRODUCT_NAME": "Aurora Air Pollution",
+    "PRODUCT_NAME_ALIAS_EARLY_PHASE": "Aurora-AQ",
+    "PRODUCT_VERSION": "NOT_FROZEN_TBD",
+    "PRODUCT_VERSION_NOTE": "No occurrence of '0.4' found anywhere in accessible history. Only concrete checkpoint string found is 'microsoft/aurora-0.25-pretrained', used solely as a synthetic unit-test fixture value (tests/test_time_alignment.py), not a registered decision.",
+    "PRODUCT_CLASS": "externally-trained atmospheric/air-quality forecast model, fine-tuned on CAMS-derived products; used as raw forecast baseline and as corrector input feature; not fine-tuned within this project",
+    "aurora_1_5_referenced": false,
+    "conflation_risk_artifact": "configs/aurora15_meteo.yaml (empty 0-byte scaffold stub, never populated or wired into any pipeline)"
+  },
+  "dominant_question": {
+    "versions_chronological": [
+      {
+        "version": "v0_smoke_test",
+        "date": "2026-07-22",
+        "source_file": "docs/scientific_question.md",
+        "text": "Can a train-only local corrector improve PM10/PM2.5 peak skill relative to raw Aurora-AQ and persistence at urban Mediterranean stations?",
+        "status": "superseded_by_content_and_date_inference_not_explicit_label"
+      },
+      {
+        "version": "registered_protocol_phase_A",
+        "date": "2026-08-06",
+        "source_file": "docs/registered_protocol.md",
+        "text": "Do frozen Aurora Air Pollution forecasts contain predictive information for PM10 and PM2.5 at station scale beyond the information already contained in CAMS forecasts and in the local observational history available at emission time?",
+        "status": "last_explicitly_frozen_canonical"
+      }
+    ]
+  },
+  "thesis": {
+    "AURORA_PREVIOUS_THESIS": "external_air_pollution_forecast_value_conditional_on_CAMS_dependency",
+    "AURORA_PREVIOUS_PRIMARY_NOVELTY_CANDIDATE": "incremental predictive content of Aurora beyond CAMS + local observational history, under strict operational-availability protocol",
+    "independence_from_CAMS_claim": "explicitly_prohibited (docs/claim_boundaries.md section 2.2)"
+  },
+  "gates": {
+    "AURORA_P0": {
+      "status": "PARTIAL",
+      "verbatim_source_status": "CONDITIONAL PASS",
+      "purpose": "Phase A registration: freeze question, claim boundaries, data contract, validation protocol",
+      "actual_result": "55/55 local tests passed 2026-08-06; GitHub-hosted CI waived (billing lock, runner_id=0), not passed remotely; open blocker: estimator_family=TBD; Phase B explicitly not permitted until external review confirms this document",
+      "frozen": true,
+      "superseded": false,
+      "files": [
+        "docs/registered_protocol.md",
+        "docs/claim_boundaries.md",
+        "docs/data_contract.md",
+        "docs/what_is_not_novelty.md",
+        "configs/experiment_registered.yaml",
+        "src/validation/rolling_origin.py",
+        "src/metrics/basic.py",
+        "src/features/lag_builder.py",
+        "tests/test_no_future_leak.py",
+        ".github/workflows/tests.yml"
+      ]
+    },
+    "AURORA_P1": {
+      "status": "PARTIAL",
+      "purpose": "station eligibility screening from real coverage statistics (2023-2025)",
+      "actual_result": "pipeline implemented and unit-tested on synthetic data only; gva_portal.base_url still TBD; not executed on real station data",
+      "frozen": true,
+      "superseded": false,
+      "files": [
+        "configs/station_eligibility.yaml",
+        "scripts/p1_01_compute_station_eligibility.py",
+        "tests/test_station_eligibility.py"
+      ]
+    },
+    "AURORA_P2": {
+      "status": "PARTIAL",
+      "purpose": "single-cycle Aurora/CAMS hindcast: 1 cycle, 3 stations, PM10+PM2.5, lead hours 12/24/36/48",
+      "actual_result": "configuration and gate-test spec only; no implementing script exists; gated behind unresolved Phase A review condition; not executed",
+      "frozen": true,
+      "superseded": false,
+      "files": [
+        "configs/hindcast_single_cycle.yaml"
+      ]
+    }
+  },
+  "e1": {
+    "E1_PURPOSE": "NOT_FOUND",
+    "E1_STATUS": "NOT_FOUND",
+    "E1_VALIDITY_CONDITIONS": "NOT_FOUND",
+    "E1_RESULT_IF_AVAILABLE": "NOT_FOUND",
+    "note": "Literal token 'E1' not found anywhere in accessible corpus (all branches, all commits, both repos)"
+  },
+  "cams_role": {
+    "CAMS_PREVIOUS_ROLE": ["training_data_source_dependency", "comparator_reference_system", "co_predictor_input_feature"],
+    "CAMS_CYCLE_STABILITY_REQUIREMENT": "NOT_FOUND",
+    "related_but_distinct_artifact": {
+      "name": "shared_cycle gate test",
+      "definition": "Aurora and CAMS rows must share the same cycle_time",
+      "source": "configs/hindcast_single_cycle.yaml gate_tests.shared_cycle; tests/test_time_alignment.py",
+      "status": "implemented and passing (local)"
+    }
+  },
+  "station_independence": {
+    "STATION_INDEPENDENCE_REQUIRED": "NOT_FOUND",
+    "STATION_INDEPENDENCE_STATUS": "NOT_FOUND",
+    "related_but_distinct_concept": {
+      "name": "station eligibility (P1)",
+      "definition": "per-station coverage/data-quality admission criteria plus a regional-scale rule keyed on count of eligible stations",
+      "source": "configs/station_eligibility.yaml",
+      "executed_on_real_data": false
+    }
+  },
+  "aurora_next": {
+    "AURORA_NEXT_STATUS": "NOT_FOUND",
+    "AURORA_NEXT_ACTIVATION_CONDITION": "NOT_FOUND",
+    "note": "Literal token 'AURORA-NEXT' not found anywhere in accessible corpus"
+  },
+  "superseded_pilot_tasks": {
+    "explicit_supersession_label_found": false,
+    "structural_candidates": [
+      {
+        "artifacts": ["scripts/01_baselines.py", "scripts/02_corrector.py", "scripts/03_tables.py"],
+        "status": "empty (0 bytes) since initial scaffold commit, never implemented",
+        "count_note": "three empty stubs found, not two; task description's premise of exactly two explicitly-superseded pilot tasks was not confirmed"
+      },
+      {
+        "artifacts": ["docs/scientific_question.md", "configs/experiment.yaml"],
+        "status": "v0 smoke-test question/config, chronologically and contentually preceding the registered Phase A question/config",
+        "inference_basis": "date order and explicit registered/canonical language in the later pair only; no explicit supersession declaration exists"
+      }
+    ],
+    "replaced_by": ["AURORA_P0", "AURORA_P1", "AURORA_P2"],
+    "reactivated": false
+  },
+  "evidence_inventory_summary": {
+    "total_artifacts_classified": 20,
+    "categories_present": ["provenance", "planning_only", "notes_only", "reusable_modules", "pilot_pipeline_code_synthetic"],
+    "categories_absent": ["real_row_level_predictions", "real_station_level_metrics", "aggregate_metrics", "cams_comparison_data", "cycle_analysis", "station_independence_evidence"]
+  },
+  "stop_rules": [
+    "repo only advances if raw Aurora-AQ can be aligned to station-level observations under train-only temporal validation",
+    "regional stop: fewer than 5 eligible stations -> STOP_OR_EXPAND_REGION",
+    "no full hindcast data download before Phase B gate passed; phases A and B both have data_download_allowed=false by default",
+    "Phase D gated on A, B, and C all documented as PASS or CONDITIONAL PASS",
+    "leakage test is hard stop: fail_hard non-zero exit on max(train.target_available_time) > origin",
+    "prohibited methodological choices cause automatic result discard: random/shuffled CV, full-series preprocessing, post-available_time observations, pooled-horizon DM tests, test-derived thresholds",
+    "six conditional acceptance criteria must all hold before any result may be reported (claim_boundaries.md section 4)",
+    "open blocker: estimator_family=TBD must be resolved before first rolling-origin corrector training run",
+    "Phase B explicitly not permitted until registered protocol document is reviewed and merged"
+  ],
+  "relationship_to_current_p3": {
+    "current_p3_candidate_question": "Does meteorological information provide incremental PM10/PM2.5 predictive value when restricted to information genuinely available at each forecast origin?",
+    "classification": "COMPLEMENTARY",
+    "shared_elements": ["origin-restricted genuine-availability framing", "incremental predictive value framing", "station-level unit of analysis", "rolling-origin methodology"],
+    "distinct_elements": ["information class under test differs: Aurora/CAMS AI-pollution-forecast vs raw meteorological variables", "Aurora question carries explicit CAMS training-dependency confound; P3 candidate question does not"]
+  },
+  "overlap_test": {
+    "operational_information_availability": "PARTIALLY_COVERED",
+    "external_atmosphere_informed_prediction": "PARTIALLY_COVERED",
+    "same_origin_comparison": "ALREADY_COVERED",
+    "same_horizon_comparison": "ALREADY_COVERED",
+    "station_level_evaluation": "ALREADY_COVERED",
+    "dynamic_fidelity": "UNKNOWN",
+    "event_evaluation": "ALREADY_COVERED",
+    "meteorological_incremental_value": "NOT_COVERED",
+    "retrospective_vs_operational_comparison": "PARTIALLY_COVERED"
+  },
+  "new_gate_assessment": {
+    "target": "P3_AURORA04_AIR_POLLUTION_EVIDENCE_GATE",
+    "specification_document_found": false,
+    "classification": "CANNOT_DETERMINE",
+    "risk_flagged": "CONFLICTS_WITH_PREVIOUS_GOVERNANCE",
+    "risk_basis": [
+      "gate name pins an unfrozen product version ('0.4') not present anywhere in the recovered Aurora prior state",
+      "same scientific territory already governed by a live, still-open Phase A-D / P0-P2 gate sequence sitting at CONDITIONAL PASS with an unresolved review condition and an unresolved estimator_family=TBD blocker"
+    ]
+  },
+  "final_report": {
+    "PROJECT": "P3",
+    "AURORA_PRODUCT": "Aurora Air Pollution (version not frozen / TBD; not Aurora 1.5)",
+    "AURORA_PREVIOUS_DOMINANT_QUESTION": "Do frozen Aurora Air Pollution forecasts contain predictive information for PM10 and PM2.5 at station scale beyond the information already contained in CAMS forecasts and in the local observational history available at emission time?",
+    "AURORA_PREVIOUS_THESIS": "external_air_pollution_forecast_value_conditional_on_CAMS_dependency",
+    "AURORA_P0": "PARTIAL",
+    "AURORA_P1": "PARTIAL",
+    "AURORA_P2": "PARTIAL",
+    "E1_STATUS": "NOT_FOUND",
+    "STATION_INDEPENDENCE_REQUIRED": "NOT_FOUND",
+    "CAMS_CYCLE_STABILITY_REQUIRED": "NOT_FOUND",
+    "AURORA_NEXT_STATUS": "NOT_FOUND",
+    "CURRENT_P3_RELATION": "COMPLEMENTARY",
+    "NEW_AURORA_GATE": "CANNOT_DETERMINE",
+    "PREVIOUS_AURORA_STATE_RECOVERED": "PARTIAL",
+    "NEXT_MINIMUM_ACTION": "Do not design/execute P3_AURORA04_AIR_POLLUTION_EVIDENCE_GATE until its specification is located or written and checked against the recovered Phase A-D governance; attempt access to e2-met-validation and pm10-research-audits to close the E1 / AURORA-NEXT / JEM / SUBMITTED_AND_FROZEN / FINALIZATION_ACTIVE gap before treating the prior state as fully recovered.",
+    "MANUSCRIPT_UPDATE_AUTHORIZED": "NO"
+  }
+}
