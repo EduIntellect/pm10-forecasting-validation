@@ -1,0 +1,131 @@
+{
+  "task": "P3_OPERATIONAL_METEOROLOGY_PARALLEL_READINESS_AUDIT",
+  "role": "repository_and_data_provenance_auditor",
+  "task_type": "read_only_forensic_audit",
+  "generated_utc": "2026-08-16",
+  "runs_in_parallel_with": "Codex scientific source-selection gate (not duplicated here)",
+  "actions_prohibited_and_respected": [
+    "no_scientific_novelty_decision",
+    "no_forecasting_run",
+    "no_model_training",
+    "no_pm_performance_metrics_calculated",
+    "no_overleaf_modification",
+    "no_repository_merge_or_move",
+    "no_scientific_preregistration_modified"
+  ],
+  "scope_note": "Concerns only readiness for the lags_meteo_operational condition, distinguished explicitly from lags_only and lags_meteo_retrospective, which already have substantial existing evidence.",
+  "primary_question": "Does meteorological information provide incremental PM10/PM2.5 predictive value when restricted to information genuinely available at each forecast origin?",
+  "repositories_inspected": [
+    {"repo": "fedeg-umh-es/P1_PM10_Meteorology_Hstar", "role": "primary source of all real meteorology assets found -- Madrid and Ireland retrospective observed-meteorology pipelines"},
+    {"repo": "fedeg-umh-es/aurora-pm-station-corrector", "role": "CAMS meteorological variable specification (unexecuted); empty aurora15_meteo.yaml stub"},
+    {"repo": "EduIntellect/pm10-forecasting-validation", "role": "this session's designated repo; undocumented single-series meteorology columns"},
+    {"repo": "fedeg-umh-es/Hstar_PM10_PM25_Madrid_Valencia", "role": "checked and confirmed to contain no meteorological variables (PM10/PM2.5-only)"}
+  ],
+  "repositories_inspected_count": 4,
+  "repositories_previously_confirmed_access_blocked": ["fedeg-umh-es/e2-met-validation", "fedeg-umh-es/pm10-research-audits"],
+  "madrid_asset_audit": {
+    "station_coordinates": "NOT_FOUND (Casa de Campo is named but no lat/lon committed anywhere)",
+    "forecast_origins": "N/A for true forecasts; rolling-origin evaluation origins exist and are documented (362 origins, test_start 2023-01-01, test_end 2023-12-31, origin_stride_hours=24)",
+    "meteorological_observations": "REAL -- 9 concurrent variables (rain, temp, wetb, dewpt, vappr, rhum, msl, wdsp, wddir) from Madrid City Council open-data portal, Casa de Campo station",
+    "historical_meteorological_forecasts": "NONE FOUND",
+    "temporal_mapping": "documented in code/e2_met_madrid_config.json and docs/PROG_P2_01_METEOROLOGICAL_AVAILABILITY_CONTRACT.md; explicitly classified Class D (availability not verified)",
+    "spatial_mapping": "N/A -- single pre-extracted station series, no grid-to-point step required",
+    "local_model_row_level_predictions": "REAL -- results/e2_met_madrid_pm10/predictions/predictions_all_models.csv, lags_only and lags_meteo conditions, persistence + XGBoost",
+    "MADRID_OPERATIONAL_METEO_ASSETS": "PARTIAL"
+  },
+  "ireland_asset_audit": {
+    "met_eireann_specific_assets": "NOT_FOUND as such -- the manuscript and run metadata attribute the meteorology source to the Irish EPA monitoring network ('nearest EPA synoptic station' per site), not explicitly to Met Eireann by name",
+    "station_coordinates": "NOT_FOUND for any of the 8 stations",
+    "historical_forecast_cycles": "NONE FOUND -- same Class D / concurrent-observation status as Madrid, explicitly confirmed in run_metadata.json: meteorological_source = 'concurrent (same-timestep) observations ... not NWP forecasts', operational_status = 'retrospective'",
+    "existing_timestamps": "REAL -- hourly, 2020-06-30 to 2023-08-03, per-station joint PM10/meteorology availability audited (docs/audit/data_inventory.md)",
+    "local_model_row_level_predictions": "REAL -- results/e2_met_ireland_pm10_regenerated/predictions/predictions_all_models.csv; confirmed by direct inspection to contain 3 conditions (lags_only, lags_meteo, reference) x 3 models (persistence, sarima, xgboost_direct) x 8 real stations",
+    "IRELAND_OPERATIONAL_METEO_ASSETS": "PARTIAL"
+  },
+  "retrospective_meteorology_inventory": {
+    "madrid": {"source": "Madrid City Council open-data portal", "variables": ["rain","temp","wetb","dewpt","vappr","rhum","msl","wdsp","wddir"], "period": "2019/2020-01-01 to 2023-12-31", "stations": 1, "timestamp_resolution": "hourly", "spatial_mapping": "N/A, pre-extracted at station"},
+    "ireland": {"source": "Irish EPA monitoring network (nearest EPA synoptic station per site, per manuscript)", "variables": ["rain","temp","wetb","dewpt","vappr","rhum","msl","wdsp","wddir"], "period": "2020-06-30 to 2023-08-03", "stations": 8, "timestamp_resolution": "hourly", "spatial_mapping": "N/A, pre-extracted at station"},
+    "could_an_operational_product_supply_comparable_variables_on_the_same_support": "Plausibly yes for variable names/units (temp/humidity/pressure/wind are standard NWP surface outputs), but no operational archive with matching station-level extraction and issue-time provenance currently exists in the accessible corpus to verify this directly",
+    "RETROSPECTIVE_METEO_ASSETS": "READY"
+  },
+  "row_level_pm_support": {
+    "madrid": {"location": "fedeg-umh-es/P1_PM10_Meteorology_Hstar: results/e2_met_madrid_pm10/predictions/predictions_all_models.csv", "fields_present": ["origin","forecast_timestamp","horizon","condition","model","y_true","y_pred"], "station_field_present": false, "note": "single-station; no explicit station column"},
+    "ireland": {"location": "fedeg-umh-es/P1_PM10_Meteorology_Hstar: results/e2_met_ireland_pm10_regenerated/predictions/predictions_all_models.csv", "fields_present": ["station","origin","forecast_timestamp","horizon","condition","model","y_true","y_pred"], "station_field_present": true},
+    "other_p3_subsets": {"valencia": "fedeg-umh-es/Hstar_PM10_PM25_Madrid_Valencia has real station-level PM10/PM2.5 event and coverage tables but no row-level (station, origin, horizon, target_timestamp, y_true) prediction table with the full schema, and no meteorology at all"},
+    "ROW_LEVEL_PM_SUPPORT_AVAILABLE": "YES"
+  },
+  "operational_product_candidates_with_actual_evidence": [
+    {
+      "candidate": "CAMS meteorological fields via aurora-pm-station-corrector's build_cams_batch.py spec",
+      "assets_found": "variable mapping (CAMS_TO_AURORA_SURFACE/ATMO) and BatchSpec validator only",
+      "provenance_fields_present": "spec-level only (see prior Aurora audit forecast_provenance_audit); cycle_time/available_time distinction present, retrieval_time absent",
+      "temporal_overlap": "UNKNOWN -- no real data ever downloaded",
+      "spatial_overlap": "UNKNOWN -- gridded, not yet matched to any station",
+      "missing_fields": ["actual downloaded data", "station coordinates", "checkpoint/dataset registration"],
+      "execution_readiness": "LOW"
+    },
+    {
+      "candidate": "Madrid E2-MET retrospective observed-meteorology pipeline (as infrastructure scaffold, not as an operational data source)",
+      "assets_found": "real data, real row-level predictions, real config, real methodological contract",
+      "provenance_fields_present": "timestamp, condition, model, y_true, y_pred all present; issue_time/availability_time/latency absent (this is precisely why it is retrospective, not operational)",
+      "temporal_overlap": "2023 (test window) confirmed",
+      "spatial_overlap": "single station, coordinates unknown",
+      "missing_fields": ["station coordinates", "publication/ingestion latency evidence", "any genuine forecast-issue timestamp"],
+      "execution_readiness": "MEDIUM (as a scaffold to adapt once a real operational source is chosen; NOT MEDIUM as an operational data source itself, which does not exist)"
+    },
+    {
+      "candidate": "Ireland E2-MET retrospective observed-meteorology pipeline (as infrastructure scaffold, not as an operational data source)",
+      "assets_found": "real data (8 stations), real row-level predictions across 3 conditions x 3 models, real per-station QC audit, real methodological contract with an explicit upgrade-path specification (PROG_P2_01 Section 9/11)",
+      "provenance_fields_present": "same as Madrid, plus a real station column and a documented per-station joint-availability audit",
+      "temporal_overlap": "2023 (test window) confirmed across all 8 stations",
+      "spatial_overlap": "8 real stations, coordinates unknown",
+      "missing_fields": ["station coordinates", "publication/ingestion latency evidence", "any genuine forecast-issue timestamp"],
+      "execution_readiness": "MEDIUM (as a scaffold; the most technically mature of all candidates found, still NOT operational data)"
+    }
+  ],
+  "duplication_guard": {
+    "scientific_source_selection_performed": false,
+    "note": "This audit reports 'best technically supported candidate from existing assets' (infrastructure/scaffold maturity), not 'best scientific source' -- that judgment belongs to Codex's parallel gate and is explicitly not duplicated here."
+  },
+  "highest_technical_readiness_candidate": {
+    "name": "Ireland E2-MET retrospective meteorology pipeline",
+    "caveat": "This is the most technically mature INFRASTRUCTURE/SCAFFOLD found -- real multi-station data, real row-level predictions across all three conditions, real audit trail, and an already-written upgrade-path specification. It is explicitly NOT an operational meteorology data source: no genuine NWP forecast, no issue-time provenance, no latency evidence exists for it. No candidate anywhere in the accessible corpus currently qualifies as operational-ready."
+  },
+  "blockers_summary": {
+    "fatal_count": 0,
+    "major_count": 5,
+    "minor_count": 3,
+    "note": "No blocker was classified FATAL; every gap found is recoverable through data acquisition or documentation work, consistent with the instruction not to call absence of an optional product FATAL.",
+    "detail_file": "p4_v2/results/p3_operational_meteo_readiness_blockers.csv"
+  },
+  "repository_governance_debt": {
+    "REPOSITORY_GOVERNANCE_DEBT": "YES",
+    "detail": "Meteorology-adjacent assets are split across 3 repositories with no cross-repo reconciliation: fedeg-umh-es/P1_PM10_Meteorology_Hstar holds the only real, executed retrospective meteorology + row-level PM evidence; fedeg-umh-es/aurora-pm-station-corrector holds an entirely separate, unexecuted CAMS meteorological variable specification with its own independent availability-class framework (available_time/target_available_time) that was built without apparent awareness of P1_PM10_Meteorology_Hstar's own availability-class framework (Classes A-F in PROG_P2_01), despite both addressing the same underlying operational-availability problem; EduIntellect/pm10-forecasting-validation holds an undocumented single-series meteorology asset disconnected from both. No action taken to move, merge, or consolidate -- flagged only, per instruction that repository consolidation is a separate post-vacation task."
+  },
+  "pipeline_readiness_assessment": {
+    "PIPELINE_READINESS": "LOW",
+    "reasoning": "Scoped specifically to lags_meteo_operational: zero genuine operational-class meteorological assets exist anywhere in the accessible corpus. The retrospective/observational layer is comparatively mature (real data, real row-level predictions, real audit trail, an already-specified upgrade path) but by the source repo's own explicit self-classification this is Class D, not Class E, and cannot be relabeled operational without new evidence that does not yet exist."
+  },
+  "final_report": {
+    "PROJECT": "P3",
+    "REPOSITORIES_INSPECTED": 4,
+    "OPERATIONAL_METEO_ASSETS_FOUND": "NO",
+    "MADRID_OPERATIONAL_METEO_ASSETS": "PARTIAL",
+    "IRELAND_OPERATIONAL_METEO_ASSETS": "PARTIAL",
+    "RETROSPECTIVE_METEO_ASSETS": "READY",
+    "ROW_LEVEL_PM_SUPPORT_AVAILABLE": "YES",
+    "TECHNICALLY_SUPPORTED_CANDIDATES": [
+      "CAMS meteorological fields via aurora-pm-station-corrector's build_cams_batch.py spec (LOW readiness)",
+      "Madrid E2-MET retrospective pipeline as a scaffold (MEDIUM readiness, not an operational data source)",
+      "Ireland E2-MET retrospective pipeline as a scaffold (MEDIUM readiness, not an operational data source)"
+    ],
+    "HIGHEST_TECHNICAL_READINESS_CANDIDATE": "Ireland E2-MET retrospective meteorology pipeline (infrastructure/scaffold readiness only -- no candidate is operational-data-ready)",
+    "PIPELINE_READINESS": "LOW",
+    "FATAL_BLOCKERS": 0,
+    "MAJOR_BLOCKERS": 5,
+    "REPOSITORY_GOVERNANCE_DEBT": "YES",
+    "SCIENTIFIC_SOURCE_SELECTION_PERFORMED": "NO",
+    "FORECASTING_EXECUTED": "NO",
+    "MANUSCRIPT_MODIFIED": "NO",
+    "NEXT_TECHNICAL_ACTION": "Recover station coordinates (Madrid Casa de Campo + 8 Ireland stations) and source-specific publication/ingestion latency documentation -- the two recoverable, non-scientific gaps that block every candidate equally, regardless of which operational product Codex eventually selects."
+  }
+}
