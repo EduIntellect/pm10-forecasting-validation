@@ -1,0 +1,207 @@
+{
+  "task": "AURORA_PARALLEL_EVIDENCE_AND_EXECUTION_READINESS_AUDIT",
+  "role": "forensic_repository_and_data_readiness_auditor",
+  "task_type": "read_only_forensic_audit",
+  "generated_utc": "2026-08-16",
+  "depends_on_governance_closure": false,
+  "scientific_execution_performed": false,
+  "actions_prohibited_and_respected": [
+    "no_model_training",
+    "no_forecasting_run",
+    "no_P0_P1_P2_execution",
+    "no_E1_execution",
+    "no_scientific_performance_metrics_calculated",
+    "no_large_dataset_downloads",
+    "no_threshold_modification",
+    "no_manuscript_modification",
+    "no_overleaf_modification",
+    "no_repository_deletion_move_or_merge",
+    "no_new_scientific_hypotheses"
+  ],
+  "product_identity": {
+    "AURORA_PRODUCT": "Aurora Air Pollution",
+    "AURORA_VERSION": "NOT_FROZEN",
+    "version_note": "No version metadata, release tag, download manifest, or API metadata found anywhere in the accessible corpus. The only concrete checkpoint string ('microsoft/aurora-0.25-pretrained') is a synthetic unit-test fixture value (tests/test_time_alignment.py) and was NOT used to infer a version.",
+    "not_conflated_with": ["Aurora 1.5", "Aurora 1.5 Ensemble", "aurora15_meteo.yaml (empty scaffold stub)", "generic NWP meteorology"],
+    "recovered_scientific_question_current_task_framing": "Do the gridded advantages of atmospheric foundation models survive when PM10 and PM2.5 forecasts are evaluated at European monitoring stations against persistence, local models, amplitude and event diagnostics?",
+    "relation_to_p3": "COMPLEMENTARY"
+  },
+  "repositories": [
+    {"repo": "fedeg-umh-es/aurora-pm-station-corrector", "access_status": "AVAILABLE_LOCAL (public, read-only clone, full history)", "role": "canonical Aurora governance + infrastructure repo"},
+    {"repo": "EduIntellect/pm10-forecasting-validation", "access_status": "AVAILABLE_LOCAL (attached, push access)", "role": "this session's designated repo; real single-series PM10 aggregate rolling-origin results; no Aurora content"},
+    {"repo": "EduIntellect/pm10-validation-audit", "access_status": "AVAILABLE_LOCAL (public, read-only clone)", "role": "unrelated PRISMA/Scopus audit pipeline"},
+    {"repo": "fedeg-umh-es/Hstar_PM10_PM25_Madrid_Valencia", "access_status": "AVAILABLE_LOCAL (public, read-only clone)", "role": "real multi-station Valencia EEA PM10 station-level event/coverage results; no Aurora/CAMS content"},
+    {"repo": "fedeg-umh-es/P1_PM10_Meteorology_Hstar", "access_status": "AVAILABLE_LOCAL (public, read-only clone)", "role": "real row-level local-model predictions for Madrid and Ireland PM10; no Aurora/CAMS content"},
+    {"repo": "fedeg-umh-es/e2-met-validation", "access_status": "ACCESS_BLOCKED (internal visibility; cross-owner attach blocked by session policy)", "role": "unknown; plausible location of E1 given naming"},
+    {"repo": "fedeg-umh-es/pm10-research-audits", "access_status": "ACCESS_BLOCKED (private visibility; cross-owner attach blocked by session policy)", "role": "unknown; plausible location of governance/audit tracking terms"},
+    {"repo": "fedeg-umh-es/madrid-pm10-rank-reversal", "access_status": "ACCESS_BLOCKED (internal visibility)", "role": "unknown"},
+    {"repo": "fedeg-umh-es/PM10-Horizons-Diagnostic", "access_status": "ACCESS_BLOCKED (internal visibility)", "role": "unknown"},
+    {"repo": "fedeg-umh-es/pm10-predictability-bound", "access_status": "ACCESS_BLOCKED (internal visibility)", "role": "unknown"}
+  ],
+  "repositories_inspected_count": 10,
+  "repositories_access_blocked_count": 5,
+  "artifact_classification_summary": {
+    "REAL_DATA": ["pm10-forecasting-validation: pm10_clean.csv/pm10_raw.csv (single anonymous series, no station identity)"],
+    "REAL_PREDICTIONS": [
+      "P1_PM10_Meteorology_Hstar: predictions_all_models.csv (Madrid, single-station; Ireland, multi-station with real station names)"
+    ],
+    "REAL_RESULTS": [
+      "Hstar_PM10_PM25_Madrid_Valencia: station_coverage_summary.csv, event_skill_fold_station_level.csv (real Valencia EEA stations)",
+      "pm10-forecasting-validation: results_rolling/*.csv (aggregate fold x horizon RMSE/skill only, not row-level)"
+    ],
+    "PROVENANCE": [
+      "aurora-pm-station-corrector: results/local_validation/* (P0 test evidence, local only, CI waived)",
+      "P1_PM10_Meteorology_Hstar: run_metadata.json, config_snapshot.json, stations_manifest.csv"
+    ],
+    "SPECIFICATION_ONLY": [
+      "aurora-pm-station-corrector: docs/data_contract.md, configs/experiment_registered.yaml, configs/hindcast_single_cycle.yaml"
+    ],
+    "CONFIGURATION": ["aurora-pm-station-corrector: configs/station_eligibility.yaml"],
+    "EXECUTABLE_PIPELINE": [
+      "aurora-pm-station-corrector: src/aurora_infer/build_cams_batch.py, src/extract_point/interpolation.py, src/validation/rolling_origin.py, src/baselines/persistence.py, src/metrics/basic.py, src/features/lag_builder.py, scripts/p1_01_compute_station_eligibility.py"
+    ],
+    "TEST_FIXTURE": ["aurora-pm-station-corrector: tests/* (55 tests, all passing locally)"],
+    "SYNTHETIC_DATA": [
+      "aurora-pm-station-corrector: results/runs/smoke_test_v0/*, data/raw/stations/TBD_001_pm_observations.csv"
+    ],
+    "PLANNING_ONLY": ["aurora-pm-station-corrector: docs/registered_protocol.md, docs/claim_boundaries.md"],
+    "LEGACY": ["aurora-pm-station-corrector: scripts/01_baselines.py, 02_corrector.py, 03_tables.py (0-byte stubs, never implemented)"],
+    "UNKNOWN": [
+      "aurora-pm-station-corrector: configs/aurora_aq.yaml, configs/aurora15_meteo.yaml (both empty)",
+      "aurora-pm-station-corrector: data/raw/aurora/ (empty except .gitkeep)"
+    ]
+  },
+  "data_access_audit": {
+    "aurora_model": {"access_status": "DOCUMENTATION_ONLY", "note": "no package installed, no checkpoint registered, no data files present"},
+    "cams": {"access_status": "DOCUMENTATION_ONLY", "note": "no cdsapi package, no credential verified, no download code found"},
+    "gva_portal_stations": {"access_status": "DOCUMENTATION_ONLY", "note": "base_url and file_pattern both TBD"},
+    "eea_derived_valencia_stations": {"access_status": "AVAILABLE_LOCAL", "note": "real, but in a sibling non-Aurora repo, and coordinates not committed"},
+    "madrid_local_series": {"access_status": "AVAILABLE_LOCAL", "note": "real, but in a sibling non-Aurora repo"},
+    "ireland_multistation_series": {"access_status": "AVAILABLE_LOCAL", "note": "real, but in a sibling non-Aurora repo"},
+    "current_repo_pm10_series": {"access_status": "AVAILABLE_LOCAL", "note": "real, single anonymous series, no station identity"}
+  },
+  "pm_target_audit": {
+    "PM10": {"AVAILABLE": "NO", "UNITS": "N/A (no real Aurora output exists)", "TEMPORAL_AGGREGATION": "N/A", "GRIDDED": "intended per spec, unverified", "HISTORICAL_FORECASTS": "UNKNOWN"},
+    "PM2_5": {"AVAILABLE": "NO", "UNITS": "N/A (no real Aurora output exists)", "TEMPORAL_AGGREGATION": "N/A", "GRIDDED": "intended per spec, unverified", "HISTORICAL_FORECASTS": "UNKNOWN"}
+  },
+  "forecast_provenance_audit": {
+    "assessment_basis": "spec-level only; no real Aurora forecast artifact exists to check field-by-field",
+    "fields": {
+      "run_id": "DERIVABLE (provenance dict / config_hash defined in spec, never populated for a real run)",
+      "model_version": "DERIVABLE (aurora_checkpoint field defined, always TBD in practice)",
+      "initialization_time": "PRESENT (cycle_time, explicitly distinguished from availability -- correctly not conflated)",
+      "issue_time": "PRESENT (available_time = cycle_time + dissemination_lag_hours, explicit and distinct from initialization_time)",
+      "valid_time": "PRESENT (valid_time field defined in every schema)",
+      "lead_time": "PRESENT (lead_hours field defined)",
+      "forecast_cycle": "PRESENT (cycle_time doubles as cycle identifier)",
+      "retrieval_time": "ABSENT (only cams_download_date exists for CAMS; no equivalent aurora retrieval/fetch timestamp field defined)",
+      "latitude": "PRESENT (aurora_grid_lat field defined)",
+      "longitude": "PRESENT (aurora_grid_lon field defined)"
+    },
+    "note": "initialization_time (cycle_time) and issue/availability time (available_time) are explicitly and correctly NOT conflated in this repo's schema -- this is a positive, verified finding, not an assumption"
+  },
+  "european_station_compatibility": {
+    "STATION_MAPPING_FEASIBLE": "PARTIAL",
+    "reason": "Real station identities exist for Valencia (EEA-derived, sibling repo), Madrid, and Ireland (sibling repo), but no committed file with station latitude/longitude was found in any accessible repository. A script to recover EEA station metadata (including coordinates) exists (code/query_eea_stations_v2.py) but its output was not found persisted as a coordinate table in this audit. The Aurora repo's own station data is a single dummy placeholder (TBD_001, lat/lon 0.0/0.0)."
+  },
+  "temporal_common_support": {
+    "COMMON_SUPPORT_CONSTRUCTION": "NOT_FEASIBLE",
+    "blocking_reason": "Zero real Aurora or CAMS forecast rows exist anywhere in the accessible corpus to construct (station, origin, horizon, target_timestamp) keys against. The join logic itself (src/validation/rolling_origin.py) is implemented and tested, but has nothing real to operate on until B01 and B02 are resolved."
+  },
+  "local_comparator_readiness": {
+    "LOCAL_COMPARATOR_PREDICTIONS_AVAILABLE": "PARTIAL",
+    "detail": [
+      {"model": "persistence", "row_level_predictions_exist": true, "source": "P1_PM10_Meteorology_Hstar (Madrid, Ireland)", "station": "yes (Ireland); implicit single-station (Madrid)", "origin": "yes", "horizon": "yes", "target_timestamp": "yes (forecast_timestamp)", "y_true": "yes", "common_support_possible": "PARTIAL -- schema-compatible but region differs from Aurora repo's own Comunitat Valenciana scope"},
+      {"model": "SARIMA/ARIMA", "row_level_predictions_exist": true, "source": "P1_PM10_Meteorology_Hstar", "station": "same as above", "origin": "yes", "horizon": "yes", "target_timestamp": "yes", "y_true": "yes", "common_support_possible": "PARTIAL, same caveat"},
+      {"model": "XGBoost", "row_level_predictions_exist": true, "source": "P1_PM10_Meteorology_Hstar", "station": "same as above", "origin": "yes", "horizon": "yes", "target_timestamp": "yes", "y_true": "yes", "common_support_possible": "PARTIAL, same caveat"},
+      {"model": "LSTM", "row_level_predictions_exist": "likely (code/models/lstm_model.py exists); not independently re-verified against a predictions file in this audit", "source": "P1_PM10_Meteorology_Hstar", "station": "unverified", "origin": "unverified", "horizon": "unverified", "target_timestamp": "unverified", "y_true": "unverified", "common_support_possible": "UNKNOWN"},
+      {"model": "SARIMA/XGBoost (current repo)", "row_level_predictions_exist": false, "source": "pm10-forecasting-validation", "station": "no station identity in this repo at all", "origin": "yes (implicit in fold structure)", "horizon": "yes", "target_timestamp": "no (aggregated away)", "y_true": "no (aggregated away)", "common_support_possible": "NOT_FEASIBLE without rerunning and persisting row-level output"}
+    ]
+  },
+  "pipeline_readiness_summary": {
+    "temporal_alignment": "IMPLEMENTED_AND_TESTED",
+    "metric_generation": "IMPLEMENTED_AND_TESTED (unit-tested; never run on real predictions)",
+    "spatial_extraction": "IMPLEMENTED_NOT_REALDATA_TESTED",
+    "station_eligibility": "IMPLEMENTED_NOT_REALDATA_TESTED",
+    "data_ingestion_aurora": "SPEC_ONLY",
+    "data_ingestion_cams": "MISSING",
+    "data_ingestion_stations": "MISSING",
+    "single_cycle_extraction_P2": "SPEC_ONLY",
+    "common_support_construction": "MISSING",
+    "persistence_comparator": "IMPLEMENTED_NOT_REALDATA_TESTED (in aurora repo); IMPLEMENTED_AND_TESTED (real, in sibling repos)",
+    "local_model_comparator": "MISSING (in aurora repo); IMPLEMENTED_AND_TESTED (real, in sibling repos)",
+    "event_diagnostics": "SPEC_ONLY (in aurora repo); IMPLEMENTED_AND_TESTED (real, in Hstar_PM10_PM25_Madrid_Valencia)",
+    "amplitude_diagnostics": "PARTIAL",
+    "manifest_generation": "IMPLEMENTED_AND_TESTED (mechanics only; never populated for a real run)"
+  },
+  "blocker_summary": {
+    "fatal_count": 2,
+    "major_count": 7,
+    "minor_count": 3,
+    "fatal_blockers": ["B01: no Aurora model/checkpoint access", "B02: no CAMS data access"],
+    "detail_file": "p4_v2/results/aurora_execution_blockers.csv"
+  },
+  "minimum_executable_subset": {
+    "identified": true,
+    "executable_today": false,
+    "candidate_region": "Comunitat Valenciana, Spain (matches the aurora repo's own registered GVA scope, and real station identity/coverage evidence already exists here via a sibling repo)",
+    "candidate_stations": "stations with lowest missing_pct in Hstar_PM10_PM25_Madrid_Valencia/outputs/.../station_coverage_summary.csv (e.g. 'Pista Silla' ~3.3% missing, 'Moli del Sol' ~8.4% missing) -- selected purely on data completeness, not expected performance",
+    "candidate_pollutant": "PM10 (best-evidenced coverage across all accessible sources; PM2.5 coverage not independently confirmed in this audit)",
+    "candidate_period": "provisionally anchored to the already-registered P2 single cycle (2023-07-15T12:00Z) pending confirmation that both station coverage and a real Aurora/CAMS archival cycle exist at that date",
+    "candidate_origins": "single cycle per registered P2 spec: 2023-07-15T12:00:00Z",
+    "candidate_horizons": [12, 24, 36, 48],
+    "aurora_data_source": "unresolved -- blocked (B01)",
+    "local_comparators_available": "none row-level for Valencia specifically yet; real row-level local-model predictions exist for a different region (Madrid, Ireland) and could serve as a methodology template",
+    "estimated_common_support_feasibility": "NOT_FEASIBLE today; PARTIAL once B01/B02/B09 are resolved"
+  },
+  "readiness_assessment": {
+    "READINESS": "LOW",
+    "note": "Code/methodology maturity (leakage-safe temporal alignment, metric primitives, spatial interpolation, persistence baseline) is comparatively strong and independently reusable evidence exists in sibling repos for local comparators and station identity. But two FATAL blockers (no Aurora model access, no CAMS data access) mean the actual Aurora experiment cannot begin at all regardless of governance approval, which caps overall readiness at LOW.",
+    "already_done": [
+      "leakage-safe rolling-origin split logic, implemented and unit-tested (55/55 local tests)",
+      "metric primitives (MAE/RMSE/bias/skill/variance-ratio/tail-bias/max-bias), implemented and unit-tested",
+      "grid-to-station spatial interpolation (bilinear + nearest), implemented",
+      "CAMS-to-Aurora batch spec + validator (variable mapping, unit-mismatch heuristic), implemented",
+      "station eligibility scoring logic, implemented and unit-tested on synthetic data",
+      "real, reusable row-level local-model predictions (persistence/SARIMA/XGBoost/LSTM) for Madrid and Ireland PM10 in a sibling repo",
+      "real station-level PM10 coverage and event-skill evidence for Valencia EEA stations in a sibling repo"
+    ],
+    "missing": [
+      "any real Aurora forecast data or model access",
+      "any real CAMS data or CDS API access",
+      "any real GVA station observation files",
+      "committed station coordinates for deterministic spatial assignment",
+      "an implementing script for the P2 single-cycle extraction gate",
+      "any populated provenance manifest from a real experimental run"
+    ],
+    "blocked": [
+      "P1 real-data eligibility result (blocked on B03)",
+      "P2 execution (blocked on B01, B02, B05)",
+      "common-support table construction (blocked on B01, B02, B09)",
+      "Phase B of the registered protocol (blocked on unresolved Phase A external review, tracked separately in the governance-closure task)"
+    ]
+  },
+  "final_report": {
+    "PROJECT": "P3",
+    "AURORA_PRODUCT": "Aurora Air Pollution",
+    "AURORA_VERSION": "NOT_FROZEN",
+    "REPOSITORIES_INSPECTED": 10,
+    "REPOSITORIES_ACCESS_BLOCKED": 5,
+    "REAL_AURORA_DATA_FOUND": "NO",
+    "REAL_AURORA_PREDICTIONS_FOUND": "NO",
+    "REAL_STATION_LEVEL_RESULTS_FOUND": "NO (for Aurora specifically); YES for non-Aurora local-model comparators in sibling repos (Madrid, Ireland, Valencia)",
+    "PM10_AVAILABLE": "NO",
+    "PM25_AVAILABLE": "NO",
+    "FORECAST_PROVENANCE": "NOT_ASSESSABLE",
+    "STATION_MAPPING_FEASIBLE": "PARTIAL",
+    "COMMON_SUPPORT_CONSTRUCTION": "NOT_FEASIBLE",
+    "LOCAL_COMPARATOR_PREDICTIONS_AVAILABLE": "PARTIAL",
+    "PIPELINE_READINESS": "LOW",
+    "FATAL_BLOCKERS": 2,
+    "MAJOR_BLOCKERS": 7,
+    "MINIMUM_EXECUTABLE_SUBSET_IDENTIFIED": "YES (candidate named; not executable today)",
+    "SCIENTIFIC_EXECUTION_PERFORMED": "NO",
+    "AURORA_EXPERIMENT_AUTHORIZED": "NO",
+    "NEXT_TECHNICAL_ACTION": "Resolve the two FATAL data-access blockers: install/register a real Aurora Air Pollution checkpoint (microsoft/aurora package + explicit version decision) and provision real CAMS access (CDSAPI_KEY + registered dataset name) -- everything else in the pipeline is either already implemented or trivially recoverable once real data can flow."
+  }
+}
