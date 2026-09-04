@@ -3,9 +3,9 @@ OPERATIONAL PREDICTABILITY LIMIT (H*) SUMMARY
 ======================================================================
 
 Operational Predictability Limit: H* = 7 days
-Minimum skill (h=3): 23.1%
-Maximum skill (h=1): 29.9%
-Mean skill (h=1-7): 25.9%
+Minimum skill (h=1): 10.3%
+Maximum skill (h=2): 27.3%
+Mean skill (h=1-7): 22.6%
 All horizons h=1-7: Skill > 0 ✓
 
 ======================================================================

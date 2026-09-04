@@ -190,7 +190,7 @@ def evaluate_rolling_sarima_daily_origins(
                 enforce_stationarity=False,
                 enforce_invertibility=False,
             )
-            base_fit = base_model.fit(disp=False, maxiter=80)
+            fitted_model = base_model.fit(disp=False, maxiter=80)
         except Exception as e:
             logs.append(f"{fold_month} | SKIP_FOLD | fold fit failed: {type(e).__name__}: {e}")
             continue
@@ -199,12 +199,8 @@ def evaluate_rolling_sarima_daily_origins(
         errors_model: dict[int, list[float]] = {h: [] for h in HORIZONS}
         errors_pers: dict[int, list[float]] = {h: [] for h in HORIZONS}
 
-        # Primary path: update state within fold with append(refit=False).
-        # Fallback path: if append/update is not available/stable, keep fold-level static forecast
-        # from base_fit (still no daily parameter re-estimation).
-        current_fit = base_fit
+        current_fit = fitted_model
         last_appended_date = train_end
-        use_static_fallback = False
 
         for origin_date in sorted(df_fold["date"].unique()):
             origin_date = pd.Timestamp(origin_date)
@@ -215,42 +211,27 @@ def evaluate_rolling_sarima_daily_origins(
 
             y_t = float(origin_row["pm10"].iloc[0])
 
-            if not use_static_fallback:
-                # Reveal observations from (last_appended_date, origin_date] and update state without refit.
-                new_obs = df.loc[
-                    (df["date"] > last_appended_date) & (df["date"] <= origin_date), "pm10"
-                ].dropna()
+            new_obs_mask = (
+                (df["date"] > last_appended_date)
+                & (df["date"] <= origin_date)
+            )
+            new_obs = df.loc[new_obs_mask, "pm10"].dropna()
 
-                if len(new_obs) == 0:
-                    logs.append(
-                        f"{fold_month} | {origin_date.date()} | SKIP_ORIGIN | no revealed observations to update state"
-                    )
-                    continue
-
-                try:
-                    if hasattr(current_fit, "append"):
-                        current_fit = current_fit.append(new_obs.values, refit=False)
-                        last_appended_date = origin_date
-                    else:
-                        use_static_fallback = True
-                        logs.append(
-                            f"{fold_month} | INFO | append(refit=False) unavailable; using fold-level static forecast fallback"
-                        )
-                except Exception as e:
-                    use_static_fallback = True
-                    logs.append(
-                        f"{fold_month} | INFO | append(refit=False) failed ({type(e).__name__}: {e}); using fold-level static forecast fallback"
-                    )
-
-            try:
-                fit_for_forecast = base_fit if use_static_fallback else current_fit
-                forecast = np.asarray(fit_for_forecast.forecast(steps=max(HORIZONS)), dtype=float)
-            except Exception as e:
-                logs.append(
-                    f"{fold_month} | {origin_date.date()} | SKIP_ORIGIN | "
-                    f"forecast failed: {type(e).__name__}: {e}"
+            if len(new_obs) > 0:
+                # Anti-future leakage check
+                max_new_obs_date = df.loc[new_obs_mask, "date"].max()
+                if max_new_obs_date > origin_date:
+                    raise ValueError(f"Leakage detected: max observation date {max_new_obs_date} > origin_date {origin_date}")
+                current_fit = current_fit.append(
+                    new_obs.values,
+                    refit=False,
                 )
-                continue
+                last_appended_date = origin_date
+
+            forecast = current_fit.forecast(
+                steps=max(HORIZONS)
+            )
+            forecast = np.asarray(forecast, dtype=float)
 
             if (not np.all(np.isfinite(forecast))) or np.any(np.abs(forecast) > MAX_FORECAST_ABS):
                 logs.append(

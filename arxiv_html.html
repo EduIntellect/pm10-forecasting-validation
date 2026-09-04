@@ -1,0 +1,894 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+<title>Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence</title>
+<!--Generated on Thu Mar 19 19:10:15 2026 by LaTeXML (version 0.8.8) http://dlmf.nist.gov/LaTeXML/.-->
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link rel="stylesheet" href="/static/browse/0.3.4/css/arxiv-html-papers-20260131.css" type="text/css">
+<script src="/static/browse/0.3.4/js/arxiv-html-papers-20260131.js"></script>
+<script>
+  // Restore the saved color scheme preference, or
+  // enact the browser preference if "automatic", 
+  // without expecting DOM load to have completed.
+  //
+  // Also restore any saved readingmode and ToC display preferences.
+  function initializeReadingPreferences() {
+    let saved_theme = localStorage.getItem("ar5iv_theme") || "automatic";
+    if (saved_theme === "automatic") {
+      if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        saved_theme = "dark";
+      }
+    }
+    if (saved_theme == "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.setAttribute("data-theme", "light");
+    }
+
+    const tocDisplay = localStorage.getItem('arxiv_html_paper_toc_display');
+    if (tocDisplay) {
+      document.documentElement.setAttribute("data-toc-display", tocDisplay);
+    }
+    const readingMode = localStorage.getItem('arxiv_html_paper_reading_mode');
+    if (readingMode) {
+      document.documentElement.setAttribute("data-reading-mode", readingMode);
+    }
+    // Pre-apply spinout-banner dismissal here, before the banner paints, so it
+    // never flashes in only to be hidden later by the deferred arxiv-header.js.
+    // Key matches arxiv-header.js: "arxiv-banner-dismissed:" + data-banner-name.
+    if (localStorage.getItem('arxiv-banner-dismissed:spinout-nonprofit')) {
+      document.documentElement.setAttribute("data-banner-dismissed", "");
+    }
+  }
+  // Run as soon as JS starts, to minimize repainting
+  initializeReadingPreferences();
+</script>
+<link rel="apple-touch-icon" sizes="180x180"
+  href="/static/browse/0.3.4/images/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32"
+  href="/static/browse/0.3.4/images/icons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16"
+  href="/static/browse/0.3.4/images/icons/favicon-16x16.png">
+<link rel="manifest" href="/static/browse/0.3.4/images/icons/site.webmanifest">
+<link rel="mask-icon" href="/static/browse/0.3.4/images/icons/safari-pinned-tab.svg" color="#5bbad5">
+<link rel="stylesheet" type="text/css" media="screen" href="https://use.typekit.net/utz6mli.css"><link rel="stylesheet" type="text/css" media="screen"
+  href="/static/base/1.0.1/css/arxiv-header-footer.css?v=20260626"><style>
+  /* Banner pre-dismissal (set above before paint -> no flash-then-hide) and
+     reading-mode chrome hiding. */
+  html[data-banner-dismissed] .ds-announcement { display: none; }
+  html[data-reading-mode="enabled"] .ds-announcement,
+  html[data-reading-mode="enabled"] .ds-site-footer { display: none; }
+  /* Keep the announcement text dark on the Open-Blue band in both colour themes
+     (otherwise it inherits the paper's warm-wash text in dark mode and washes out). */
+  .ds-announcement-text { color: var(--arxiv-ink, #1c1a17); }
+</style>
+<script defer src="/static/base/1.0.1/js/arxiv-header.js?v=20260626"></script>
+</head>
+<body>
+<dialog id="modal-form" aria-labelledby="modal-title" closedby="any">
+  <form id="modal-form-content" method="dialog" enctype="multipart/form-data">
+    <header class="modal-header">
+      <h5 id="modal-title" class="modal-title">Report GitHub Issue</h5>
+      <button type="submit" formnovalidate class="modal-close" aria-label="Close">×</button>
+    </header>
+
+    <div class="modal-body">
+      <label for="form_title">Title:</label>
+      <input class="form-control" id="form_title" name="form_title" required placeholder="Enter title">
+
+      <p id="selectedTextModalDescription" hidden>Content selection saved. Describe the issue below:</p>
+
+      <label for="description">Description:</label>
+      <textarea class="form-control" id="description" name="description" required maxlength="500"
+        placeholder="500 characters maximum"></textarea>
+    </div>
+
+    <footer class="modal-footer">
+      <button type="submit" value="internal-report" class="sr-only modal-submit">Submit without GitHub</button>
+      <button type="submit" value="github-report" class="modal-submit">Submit in GitHub</button>
+    </footer>
+  </form>
+</dialog><div class="ds-announcement" id="announcement-banner" role="region" aria-label="Announcement"
+    data-banner-name="spinout-nonprofit">
+    <img class="ds-announcement-glyph" src="/static/base/1.0.1/images/icons/smileybones-small.svg" alt="" aria-hidden="true">
+    <span class="ds-announcement-text">arXiv is now an independent nonprofit!</span>
+    <a class="ds-announcement-link" href="https://info.arxiv.org/about">Learn more</a>
+    <button type="button" class="ds-announcement-close" aria-label="Dismiss announcement">&times;</button>
+  </div>
+
+<header class="arxiv-html-header">
+  <div class="html-header-logo">
+    <a href="/"><img alt="arXiv logo" class="logo desktop-only" width="100"
+        src="/static/base/1.0.1/images/arxiv-logo-primary-light.svg">
+      <span class="sr-only">Back to arXiv</span>
+    </a>
+  </div>
+  <!--TOC, dark mode, links-->
+  <nav class="html-header-nav">
+    <a class="header-button hover-effect desktop-only" href="https://info.arxiv.org/about/accessible_HTML.html"
+      target="_blank">Why HTML?</a>
+    <a class="header-button" title="Report an Issue" href="#" title="Report an issue"
+      onclick="event.preventDefault(); showModalForm();">
+      <svg role="presentation" class="mobile-only toggle-icon" aria-hidden="true" height="1.25rem"
+        viewBox="0 0 640 640">
+        <path
+          d="M224 160C224 107 267 64 320 64C373 64 416 107 416 160L416 163.6C416 179.3 403.3 192 387.6 192L252.5 192C236.8 192 224.1 179.3 224.1 163.6L224.1 160zM569.6 172.8C580.2 186.9 577.3 207 563.2 217.6L465.4 290.9C470.7 299.8 474.7 309.6 477.2 320L576 320C593.7 320 608 334.3 608 352C608 369.7 593.7 384 576 384L480 384L480 416C480 418.6 479.9 421.3 479.8 423.9L563.2 486.4C577.3 497 580.2 517.1 569.6 531.2C559 545.3 538.9 548.2 524.8 537.6L461.7 490.3C438.5 534.5 395.2 566.5 344 574.2L344 344C344 330.7 333.3 320 320 320C306.7 320 296 330.7 296 344L296 574.2C244.8 566.5 201.5 534.5 178.3 490.3L115.2 537.6C101.1 548.2 81 545.3 70.4 531.2C59.8 517.1 62.7 497 76.8 486.4L160.2 423.9C160.1 421.3 160 418.7 160 416L160 384L64 384C46.3 384 32 369.7 32 352C32 334.3 46.3 320 64 320L162.8 320C165.3 309.6 169.3 299.8 174.6 290.9L76.8 217.6C62.7 207 59.8 186.9 70.4 172.8C81 158.7 101.1 155.8 115.2 166.4L224 248C236.3 242.9 249.8 240 264 240L376 240C390.2 240 403.7 242.8 416 248L524.8 166.4C538.9 155.8 559 158.7 569.6 172.8z" />
+      </svg>
+      <span class="desktop-only">Report Issue</span></a>
+    <!--back to abstract-->
+    <a class="header-button" title="Back to abstract page" aria-label="Back to abstract page"
+      href="/abs/2603.20315v1">
+      <svg class="mobile-only toggle-icon" role="presentation" height="1.25rem" viewBox="0 0 512 512" fill="#ffffff"
+        aria-hidden="true">
+        <path
+          d="M502.6 278.6c12.5-12.5 12.5-32.8 0-45.3l-128-128c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L402.7 224 192 224c-17.7 0-32 14.3-32 32s14.3 32 32 32l210.7 0-73.4 73.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l128-128zM160 96c17.7 0 32-14.3 32-32s-14.3-32-32-32L96 32C43 32 0 75 0 128L0 384c0 53 43 96 96 96l64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0c-17.7 0-32-14.3-32-32l0-256c0-17.7 14.3-32 32-32l64 0z">
+        </path>
+      </svg>
+      <span class="desktop-only">Back to Abstract</span>
+    </a>
+    <!-- PDF download link -->
+    <a class="header-button" title="Download PDF" href="/pdf/2603.20315v1"
+      target="_blank">
+      <svg class="mobile-only toggle-icon" role="presentation" height="1.25rem" viewBox="0 0 576 542">
+        <path
+          d="M208 48L96 48c-8.8 0-16 7.2-16 16l0 384c0 8.8 7.2 16 16 16l80 0 0 48-80 0c-35.3 0-64-28.7-64-64L32 64C32 28.7 60.7 0 96 0L229.5 0c17 0 33.3 6.7 45.3 18.7L397.3 141.3c12 12 18.7 28.3 18.7 45.3l0 149.5-48 0 0-128-88 0c-39.8 0-72-32.2-72-72l0-88zM348.1 160L256 67.9 256 136c0 13.3 10.7 24 24 24l68.1 0zM240 380l32 0c33.1 0 60 26.9 60 60s-26.9 60-60 60l-12 0 0 28c0 11-9 20-20 20s-20-9-20-20l0-128c0-11 9-20 20-20zm32 80c11 0 20-9 20-20s-9-20-20-20l-12 0 0 40 12 0zm96-80l32 0c28.7 0 52 23.3 52 52l0 64c0 28.7-23.3 52-52 52l-32 0c-11 0-20-9-20-20l0-128c0-11 9-20 20-20zm32 128c6.6 0 12-5.4 12-12l0-64c0-6.6-5.4-12-12-12l-12 0 0 88 12 0zm76-108c0-11 9-20 20-20l48 0c11 0 20 9 20 20s-9 20-20 20l-28 0 0 24 28 0c11 0 20 9 20 20s-9 20-20 20l-28 0 0 44c0 11-9 20-20 20s-20-9-20-20l0-128z" />
+      </svg>
+      <span class="desktop-only">Download PDF</span></a>
+    <!-- navigational table of contents toggle -->
+    <a class="header-button toggle-icon" href="javascript:toggleNavTOC();" title="Toggle navigation"
+      aria-label="Toggle navigation">
+      <svg height="1.25rem" role="presentation" viewBox="0 0 512 512">
+        <path
+          d="M40 48C26.7 48 16 58.7 16 72v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V72c0-13.3-10.7-24-24-24H40zM192 64c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zm0 160c-17.7 0-32 14.3-32 32s14.3 32 32 32H480c17.7 0 32-14.3 32-32s-14.3-32-32-32H192zM16 232v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V232c0-13.3-10.7-24-24-24H40c-13.3 0-24 10.7-24 24zM40 368c-13.3 0-24 10.7-24 24v48c0 13.3 10.7 24 24 24H88c13.3 0 24-10.7 24-24V392c0-13.3-10.7-24-24-24H40z">
+        </path>
+      </svg>
+    </a>
+    <!--- collapsable header / reading mode toggle -->
+    <a class="header-button toggle-icon" href="javascript:toggleReadingMode();"
+      title="Disable reading mode, show header and footer">
+      <svg role="presentation" height="1.25rem"
+        viewBox="0 0 448 512"><!--!Font Awesome Free v7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
+        <path
+          d="M32 32C14.3 32 0 46.3 0 64l0 96c0 17.7 14.3 32 32 32s32-14.3 32-32l0-64 64 0c17.7 0 32-14.3 32-32s-14.3-32-32-32L32 32zM64 352c0-17.7-14.3-32-32-32S0 334.3 0 352l0 96c0 17.7 14.3 32 32 32l96 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-64 0 0-64zM320 32c-17.7 0-32 14.3-32 32s14.3 32 32 32l64 0 0 64c0 17.7 14.3 32 32 32s32-14.3 32-32l0-96c0-17.7-14.3-32-32-32l-96 0zM448 352c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 64-64 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l96 0c17.7 0 32-14.3 32-32l0-96z" />
+      </svg>
+    </a>
+    <!--- colored theme toggle -->
+    <button type="button" class="header-button color-tog" onclick="toggleColorScheme();" title="Toggle dark/light mode" aria-label="Toggle color scheme">
+      <span class="toggle-icon automatic-tog" aria-hidden="true">
+        <svg role="presentation" height="1.25rem" viewBox="0 0 24 24">
+          <path
+            d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9h-1.9M20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69m-9.15 3.96h2.3L12 9l-1.15 3.65Z">
+          </path>
+        </svg>
+      </span>
+      <span class="toggle-icon light-tog" aria-hidden="true">
+        <svg role="presentation" height="1.25rem" viewBox="0 0 24 24">
+          <path
+            d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z">
+          </path>
+        </svg>
+      </span>
+      <span class="toggle-icon dark-tog" aria-hidden="true">
+        <svg role="presentation" height="1.25rem" viewBox="0 0 24 24">
+          <path
+            d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12c0-2.42-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12 20 8.69Z">
+          </path>
+        </svg>
+      </span>
+    </button>
+  </nav>
+</header><nav class="ltx_page_navbar">
+<nav class="ltx_TOC">
+<ol class="ltx_toclist">
+<li class="ltx_tocentry ltx_tocentry_abstract"><a href="#abstract1" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title">Abstract</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_section"><a href="#S1" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">1 </span>Introduction</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_section">
+<a href="#S2" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2 </span>Methodology</span></a>
+<ol class="ltx_toclist ltx_toclist_section">
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS1" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.1 </span>Study Design</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS2" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.2 </span>Study Area and Data</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS3" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.3 </span>Forecasting Protocols</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS4" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.4 </span>Forecasting Models</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS5" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.5 </span>Forecast Horizons</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS6" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.6 </span>Evaluation Metrics</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS7" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.7 </span>Definition of the Predictability Horizon, H<sup class="ltx_sup">*</sup></span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S2.SS8" title="In 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">2.8 </span>Comparative Logic</span></a></li>
+</ol>
+</li>
+<li class="ltx_tocentry ltx_tocentry_section">
+<a href="#S3" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3 </span>Results</span></a>
+<ol class="ltx_toclist ltx_toclist_section">
+<li class="ltx_tocentry ltx_tocentry_subsection">
+<a href="#S3.SS1" title="In 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1 </span>Case Study Results: Elche Urban Background Station</span></a>
+<ol class="ltx_toclist ltx_toclist_subsection">
+<li class="ltx_tocentry ltx_tocentry_subsubsection"><a href="#S3.SS1.SSS1" title="In 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1.1 </span>Data Characteristics</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsubsection"><a href="#S3.SS1.SSS2" title="In 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1.2 </span>Static Chronological Split: Apparent Skill Stability</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsubsection"><a href="#S3.SS1.SSS3" title="In 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1.3 </span>Rolling-Origin Evaluation: XGBoost</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsubsection"><a href="#S3.SS1.SSS4" title="In 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1.4 </span>Rolling-Origin Evaluation: SARIMA</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsubsection"><a href="#S3.SS1.SSS5" title="In 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">3.1.5 </span>Comparative Interpretation</span></a></li>
+</ol>
+</li>
+</ol>
+</li>
+<li class="ltx_tocentry ltx_tocentry_section">
+<a href="#S4" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4 </span>Discussion</span></a>
+<ol class="ltx_toclist ltx_toclist_section">
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S4.SS1" title="In 4 Discussion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4.1 </span>Validation Protocol Reverses Model Rankings</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S4.SS2" title="In 4 Discussion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4.2 </span>H<sup class="ltx_sup">∗</sup> Interpretation: Beyond the Nominal Value</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S4.SS3" title="In 4 Discussion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4.3 </span>Implications for Air Quality Management</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_subsection"><a href="#S4.SS4" title="In 4 Discussion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">4.4 </span>Limitations</span></a></li>
+</ol>
+</li>
+<li class="ltx_tocentry ltx_tocentry_section"><a href="#S5" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">5 </span>Conclusion</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_bibliography"><a href="#bib" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title">References</span></a></li>
+<li class="ltx_tocentry ltx_tocentry_appendix"><a href="#A1" title="In Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_title"><span class="ltx_tag ltx_tag_ref">A </span>Supplementary Material C: H<sup class="ltx_sup">∗</sup> Computation Pseudocode</span></a></li>
+</ol></nav>
+</nav>
+<div class="ltx_page_main">
+<div id="infobox" class="infobox">
+  <a id="license-tr" href="https://info.arxiv.org/help/license/index.html#licenses-available">
+    License: CC BY 4.0
+  </a>
+  <div id="watermark-tr">
+arXiv:2603.20315v1 [cs.LG] 19 Mar 2026</div>
+</div><div class="ltx_page_content">
+<article class="ltx_document ltx_fleqn">
+<h1 class="ltx_title ltx_title_document">Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence</h1>
+<div class="ltx_authors">
+<span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Federico García Crespi
+</span><span class="ltx_author_notes">
+<span class="ltx_contact ltx_role_email"><a href="2603.20315v1/mailto:fedeg@umh.es">fedeg@umh.es</a>
+</span></span></span>
+<span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Eduardo Yubero Funes
+</span></span>
+<span class="ltx_creator ltx_role_author">
+<span class="ltx_personname">Marina Alfosea Simón
+</span><span class="ltx_author_notes">
+<span class="ltx_contact ltx_role_address">Departamento de Ingeniería de Computadores, Universidad Miguel Hernández, Elche, Spain
+</span>
+<span class="ltx_contact ltx_role_address">Departamento de Física Aplicada, Universidad Miguel Hernández, Elche, Spain
+</span></span></span>
+</div>
+
+<div id="abstract1" class="ltx_abstract">
+<h6 class="ltx_title ltx_title_abstract">Abstract</h6>
+<p class="ltx_p">(a) Many air quality forecasting studies report gains from machine learning, but evaluations often use static chronological splits and omit persistence baselines, so the operational added value under routine updating is unclear.</p>
+<p class="ltx_p">(b) Using 2,350 daily PM10 observations from 2017 to 2024 at an urban background monitoring station in southern Europe, we compare XGBoost and SARIMA against persistence under a static split and a rolling-origin protocol with monthly updates. We report horizon-specific skill and the predictability horizon, defined as the maximum horizon with positive persistence-relative skill. Static evaluation suggests XGBoost performs well from one to seven days ahead, but rolling-origin evaluation reverses rankings: XGBoost is not consistently better than persistence at short and intermediate horizons, whereas SARIMA remains positively skilled across the full range.</p>
+<p class="ltx_p">(c) For researchers, static splits can overstate operational usefulness and change rankings. For practitioners, rolling-origin, persistence-referenced skill profiles show which methods stay reliable at each lead time.</p>
+</div>
+<div class="ltx_classification">
+<h6 class="ltx_title ltx_title_classification">keywords: </h6>
+PM<sub id="id2.id1" class="ltx_sub"><span id="id2.id1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting , Rolling-origin validation , Forecast skill , Persistence baseline , XGBoost , SARIMA , Temporal validation , Operational predictability
+
+</div>
+<span id="id1" class="ltx_note ltx_note_frontmatter ltx_role_journal"><sup class="ltx_note_mark">†</sup><span class="ltx_note_outer"><span class="ltx_note_content"><sup class="ltx_note_mark">†</sup><span class="ltx_note_type">journal: </span>International Journal of Forecasting</span></span></span>
+<section id="S1" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">1 </span>Introduction</h2>
+
+<div id="S1.p1" class="ltx_para">
+<p id="S1.p1.3" class="ltx_p">Air quality forecasting is operationally useful only if predictions remain informative at the time scales required for intervention. For PM<sub id="S1.p1.3.1" class="ltx_sub"><span id="S1.p1.3.1.1" class="ltx_text ltx_font_italic">10</span></sub>, this requirement is particularly stringent. Under Directive 2008/50/EC, Member States must limit daily exceedances of the 24-hour mean concentration threshold of 50 <math id="S1.p1.2.m2" class="ltx_Math" alttext="\mu" display="inline" intent=":literal"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>g m<sup id="S1.p1.3.2" class="ltx_sup"><span id="S1.p1.3.2.1" class="ltx_text ltx_font_italic">-3</span></sup>, making short-term forecasting relevant for episode management, traffic regulation, industrial mitigation, and public health advisories <cite class="ltx_cite ltx_citemacro_citep">[<a href="#bib.bib8" title="Directive 2008/50/EC on ambient air quality and cleaner air for europe" class="ltx_ref">2</a>, <a href="#bib.bib19" title="Meta-learning framework for forecasting air quality" class="ltx_ref">5</a>, <a href="#bib.bib31" title="Evaluation of a multiple regression model for the forecasting of NOx and PM10 in Athens and Helsinki" class="ltx_ref">7</a>]</cite>. In this context, the practical question is not merely whether a model reduces average forecast error, but whether it provides actionable skill beyond simple temporal inertia over the one- to seven-day horizon relevant to operational decision-making.</p>
+</div>
+<div id="S1.p2" class="ltx_para">
+<p id="S1.p2.1" class="ltx_p">A large body of literature has addressed PM forecasting using statistical, machine learning, and deep learning approaches. Despite this methodological diversity, the operational meaning of reported gains remains difficult to assess because evaluation is often based on a single static train–test split <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib34" title="Out-of-sample tests of forecasting accuracy: an analysis and review" class="ltx_ref">6</a>]</cite> and summarized through aggregate error measures such as RMSE, MAE, or <math id="S1.p2.1.m1" class="ltx_Math" alttext="R^{2}" display="inline" intent=":literal"><semantics><msup><mi>R</mi><mn>2</mn></msup><annotation encoding="application/x-tex">R^{2}</annotation></semantics></math>. These metrics are informative but incomplete: they do not show whether a model consistently improves upon a naive persistence forecast, nor how forecast usefulness changes across the multi-step horizon. This limitation is especially important in highly autocorrelated environmental series, where strong short-lead performance may reflect temporal inertia more than genuine predictive skill. As a result, model rankings obtained under static evaluation may be misleading from an operational perspective, particularly when forecasting systems are used under sequential information arrival and repeated forecast origins. In this setting, temporal validation design is not a secondary implementation detail but part of the substantive forecasting question.</p>
+</div>
+<div id="S1.p3" class="ltx_para">
+<p id="S1.p3.1" class="ltx_p">Recent work has also examined direct and recursive multi-step PM<sub id="S1.p3.1.1" class="ltx_sub"><span id="S1.p3.1.1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting with deep neural architectures in Southern Spain, showing that convolutional models can perform well for short-horizon prediction and that recursive forecasting may remain usable only under limited background conditions <cite class="ltx_cite ltx_citemacro_citep">[<a href="#bib.bib11" title="Assessment of deep neural network models for direct and recursive multi-step prediction of pm10 in southern spain" class="ltx_ref">3</a>]</cite>. However, this line of work remains primarily architecture-centered and accuracy-centered. It does not directly address whether comparative conclusions are stable under leakage-safe rolling-origin evaluation, whether apparent gains persist relative to a persistence benchmark, or how long predictive usefulness remains operationally meaningful across horizons.</p>
+</div>
+<div id="S1.p4" class="ltx_para">
+<p id="S1.p4.1" class="ltx_p">A second limitation is that most comparative studies focus on performance at one predefined horizon or report multi-step errors without identifying the horizon beyond which predictive skill becomes negligible. Yet for operational forecasting, horizon dependence is central. Forecast usefulness should be assessed not only by absolute error but also by how long a model preserves positive skill relative to a minimal benchmark. Persistence is especially relevant in this setting because it represents the simplest plausible forecast in short-memory pollution series. Evaluating models against persistence makes it possible to distinguish genuine predictive value from improvements that are statistically detectable but operationally trivial.</p>
+</div>
+<div id="S1.p5" class="ltx_para">
+<p id="S1.p5.2" class="ltx_p">This study addresses these issues by reframing multi-step PM<sub id="S1.p5.2.1" class="ltx_sub"><span id="S1.p5.2.1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting as a problem of operational predictability under realistic temporal evaluation. Using daily PM<sub id="S1.p5.2.2" class="ltx_sub"><span id="S1.p5.2.2.1" class="ltx_text ltx_font_italic">10</span></sub> series from an urban background station in southeastern Spain, we compare three forecast families with different complexity profiles: persistence, SARIMA, and XGBoost. The comparison is conducted under a leakage-safe rolling-origin evaluation with train-only preprocessing, so that model assessment remains aligned with the information actually available at forecast time.</p>
+</div>
+<div id="S1.p6" class="ltx_para">
+<p id="S1.p6.2" class="ltx_p">This paper makes three main contributions. First, it provides a reproducible evaluation design for multi-step PM<sub id="S1.p6.2.1" class="ltx_sub"><span id="S1.p6.2.1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting that distinguishes genuine forecast skill from artifacts introduced by static validation and non-causal preprocessing. Second, it introduces an operational interpretation of forecast usefulness through the predictability horizon, H<sup id="S1.p6.2.2" class="ltx_sup">∗</sup>, defined as the maximum horizon at which a model retains positive persistence-relative skill. Third, it empirically shows that model rankings are not invariant to evaluation design: under rolling-origin evaluation, XGBoost — which appeared uniformly superior under static evaluation — failed to systematically outperform persistence at short and intermediate horizons, whereas SARIMA maintained positive skill throughout, reversing the apparent ranking. This ranking sensitivity is not a marginal technical detail, but a substantive result for forecasting methodology and practice.</p>
+</div>
+<div id="S1.p7" class="ltx_para">
+<p id="S1.p7.2" class="ltx_p">The remainder of the paper is organized as follows. Section <a href="#S2" title="2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">2</span></a> describes the dataset, forecasting protocols, models, and evaluation metrics. Section <a href="#S3" title="3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">3</span></a> presents the empirical case study results. Section <a href="#S4" title="4 Discussion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">4</span></a> interprets the findings from an operational forecasting perspective, with emphasis on persistence-relative skill and H<sup id="S1.p7.2.1" class="ltx_sup">∗</sup>. Section <a href="#S5" title="5 Conclusion ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">5</span></a> concludes with implications for PM<sub id="S1.p7.2.2" class="ltx_sub"><span id="S1.p7.2.2.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting and the broader evaluation of environmental time-series models.</p>
+</div>
+</section>
+<section id="S2" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">2 </span>Methodology</h2>
+
+<div id="S2.p1" class="ltx_para">
+<p id="S2.p1.2" class="ltx_p">This study evaluates multi-step operational PM<sub id="S2.p1.2.1" class="ltx_sub"><span id="S2.p1.2.1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting under temporally realistic validation protocols. The objective is not only to compare predictive accuracy between models but also to determine the forecast horizon at which each model retains useful skill relative to a persistence benchmark. To this end, the experimental design combines daily PM<sub id="S2.p1.2.2" class="ltx_sub"><span id="S2.p1.2.2.1" class="ltx_text ltx_font_italic">10</span></sub> observations, competing forecasting models with different complexity profiles, and temporal evaluation schemes that distinguish static holdout assessment from rolling-origin deployment conditions.</p>
+</div>
+<section id="S2.SS1" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.1 </span>Study Design</h3>
+
+<div id="S2.SS1.p1" class="ltx_para">
+<p id="S2.SS1.p1.1" class="ltx_p">The empirical design is structured around three methodological questions. First, how do forecast rankings change when evaluation moves from a conventional static split to rolling-origin evaluation? Second, to what extent do more flexible models improve upon a simple persistence benchmark across lead times from one to seven days ahead? Third, at which horizon does the model skill become operationally negligible?</p>
+</div>
+<div id="S2.SS1.p2" class="ltx_para">
+<p id="S2.SS1.p2.1" class="ltx_p">To answer these questions, we compare three forecast families: persistence, SARIMA, and XGBoost. The comparison is conducted under alternative temporal validation schemes and is evaluated using both absolute error metrics and persistence-relative skill. This design allows for the separation of raw predictive performance from operational usefulness under realistic forecasting conditions.</p>
+</div>
+</section>
+<section id="S2.SS2" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.2 </span>Study Area and Data</h3>
+
+<div id="S2.SS2.p1" class="ltx_para">
+<p id="S2.SS2.p1.2" class="ltx_p">The empirical illustration uses daily PM<sub id="S2.SS2.p1.2.1" class="ltx_sub"><span id="S2.SS2.p1.2.1.1" class="ltx_text ltx_font_italic">10</span></sub> concentration data from an urban background monitoring station in Elche (Alicante, southeastern Spain). This site is representative of a Mediterranean urban environment where PM<sub id="S2.SS2.p1.2.2" class="ltx_sub"><span id="S2.SS2.p1.2.2.1" class="ltx_text ltx_font_italic">10</span></sub> dynamics are influenced by local emissions, synoptic variability, resuspension processes, and episodic regional transport. Such conditions make the station a suitable test case for multi-step forecasting under heterogeneous and non-stationary environmental forcing.</p>
+</div>
+<div id="S2.SS2.p2" class="ltx_para">
+<p id="S2.SS2.p2.2" class="ltx_p">The target variable is the daily mean PM<sub id="S2.SS2.p2.2.1" class="ltx_sub"><span id="S2.SS2.p2.2.1.1" class="ltx_text ltx_font_italic">10</span></sub> concentration. Forecast experiments are defined for horizons <math id="S2.SS2.p2.2.m2" class="ltx_Math" alttext="h=1,\dots,7" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mrow><mn>1</mn><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><mn>7</mn></mrow></mrow><annotation encoding="application/x-tex">h=1,\dots,7</annotation></semantics></math> days ahead. The modeling pipeline uses only information available up to the forecast origin for each prediction so that the evaluation remains consistent with operational deployment. Any preprocessing, feature construction, or model fitting step is constrained by temporal ordering to prevent leakage from future observations.</p>
+</div>
+</section>
+<section id="S2.SS3" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.3 </span>Forecasting Protocols</h3>
+
+<div id="S2.SS3.p1" class="ltx_para">
+<p id="S2.SS3.p1.1" class="ltx_p">Two temporal evaluation settings are considered.</p>
+</div>
+<div id="S2.SS3.p2" class="ltx_para">
+<p id="S2.SS3.p2.1" class="ltx_p"><span id="S2.SS3.p2.1.1" class="ltx_text ltx_font_bold">Static chronological split.</span> In the static setting, the series is divided into a single training segment and a subsequent test segment. Models are estimated once on the training data and then evaluated during the holdout test period. This design is common in environmental forecasting studies because of its simplicity, but it does not reproduce the repeated updating process that characterizes operational forecasting systems; more broadly, the choice of performance estimation method can materially affect conclusions and model rankings <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib36" title="Evaluating time series forecasting models: an empirical study on performance estimation methods" class="ltx_ref">1</a>]</cite>.</p>
+</div>
+<div id="S2.SS3.p3" class="ltx_para">
+<p id="S2.SS3.p3.1" class="ltx_p"><span id="S2.SS3.p3.1.1" class="ltx_text ltx_font_bold">Rolling-origin evaluation.</span> In the rolling-origin setting <cite class="ltx_cite ltx_citemacro_cite">[<a href="#bib.bib35" title="Forecasting: principles and practice" class="ltx_ref">4</a>]</cite>, the forecast origin advances sequentially over time. At each origin, the model is trained using only the data available up to that point, and a multi-step forecast is generated for horizons <math id="S2.SS3.p3.1.m1" class="ltx_Math" alttext="h=1,\dots,7" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mrow><mn>1</mn><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><mn>7</mn></mrow></mrow><annotation encoding="application/x-tex">h=1,\dots,7</annotation></semantics></math>. The procedure is then repeated at the next origin. This protocol more faithfully represents real deployment because it preserves temporal causality and allows model estimation to adapt as new observations become available.</p>
+</div>
+<div id="S2.SS3.p4" class="ltx_para">
+<p id="S2.SS3.p4.1" class="ltx_p">When preprocessing is required, we use train-only preprocessing: all transformations are estimated using training data only at each forecast origin and then applied to the corresponding forecast instance. This constraint is essential to ensure that reported performance reflects the information genuinely available at prediction time. In the empirical implementation, the initial training window spans 2017–2019, the rolling-origin evaluation covers 2020–2023 with monthly fold updates, and the SARIMA order is identified once in the initial window and held fixed across all folds.</p>
+</div>
+</section>
+<section id="S2.SS4" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.4 </span>Forecasting Models</h3>
+
+<div id="S2.SS4.p1" class="ltx_para">
+<p id="S2.SS4.p1.1" class="ltx_p">Three forecasting approaches are examined.</p>
+</div>
+<div id="S2.SS4.p2" class="ltx_para">
+<p id="S2.SS4.p2.1" class="ltx_p"><span id="S2.SS4.p2.1.1" class="ltx_text ltx_font_bold">Persistence.</span> Persistence is the baseline benchmark. For each forecast origin, it assumes that the future PM<sub id="S2.SS4.p2.1.2" class="ltx_sub"><span id="S2.SS4.p2.1.2.1" class="ltx_text ltx_font_italic">10</span></sub> values remain equal to the most recently observed concentration. Although simple, persistence is a demanding comparator in highly autocorrelated environmental series and therefore provides a meaningful operational reference.</p>
+</div>
+<div id="S2.SS4.p3" class="ltx_para">
+<p id="S2.SS4.p3.1" class="ltx_p"><span id="S2.SS4.p3.1.1" class="ltx_text ltx_font_bold">SARIMA.</span> Seasonal autoregressive integrated moving average modelling represents the classical statistical family in the comparison. SARIMA captures the linear autoregressive structure, differencing dynamics, and seasonal dependence, providing an interpretable benchmark for structured time-series forecasting. Its inclusion allows for the assessment of whether more flexible methods outperform a well-established parametric alternative rather than only a naive baseline.</p>
+</div>
+<div id="S2.SS4.p4" class="ltx_para">
+<p id="S2.SS4.p4.1" class="ltx_p"><span id="S2.SS4.p4.1.1" class="ltx_text ltx_font_bold">XGBoost.</span> Extreme Gradient Boosting represents the machine learning family. XGBoost is included because it can model nonlinear relationships and interactions while remaining robust in tabular forecasting settings. In the present study, it serves as a flexible alternative to linear time-series models and enables the evaluation of whether greater functional capacity translates into durable, persistence-relative skill across horizons.</p>
+</div>
+<div id="S2.SS4.p5" class="ltx_para">
+<p id="S2.SS4.p5.1" class="ltx_p">These three models were selected to span increasing levels of structural flexibility: naive temporal inertia (persistence), classical stochastic structure (SARIMA), and nonlinear machine learning (XGBoost).</p>
+</div>
+</section>
+<section id="S2.SS5" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.5 </span>Forecast Horizons</h3>
+
+<div id="S2.SS5.p1" class="ltx_para">
+<p id="S2.SS5.p1.1" class="ltx_p">The study focuses on direct operational relevance by evaluating forecasts from one to seven days ahead. This horizon range matches the time window in which short-term air quality forecasts are most useful for the anticipation of episodes, mitigation planning, and public communication. Assessing performance horizon by horizon is necessary because environmental predictability typically degrades with lead time, and aggregate summaries can obscure the point at which forecast skill becomes too small to support action.</p>
+</div>
+</section>
+<section id="S2.SS6" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.6 </span>Evaluation Metrics</h3>
+
+<div id="S2.SS6.p1" class="ltx_para">
+<p id="S2.SS6.p1.1" class="ltx_p">Model performance is assessed using standard forecast accuracy metrics together with persistence-relative skill measures.</p>
+</div>
+<div id="S2.SS6.p2" class="ltx_para">
+<p id="S2.SS6.p2.1" class="ltx_p">Absolute performance is summarized using conventional error metrics, including root mean square error (RMSE) and mean absolute error (MAE). These metrics quantify forecast deviations on the original measurement scale and remain useful for comparing raw predictive accuracy across models and horizons.</p>
+</div>
+<div id="S2.SS6.p3" class="ltx_para">
+<p id="S2.SS6.p3.4" class="ltx_p">However, absolute error alone is insufficient for operational interpretation. A model may improve RMSE or MAE only marginally while offering no meaningful advantage over persistence. For this reason, the central evaluative criterion in this study is persistence-relative skill. Let <math id="S2.SS6.p3.1.m1" class="ltx_Math" alttext="\mathrm{Err}_{m}(h)" display="inline" intent=":literal"><semantics><mrow><msub><mi>Err</mi><mi>m</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{Err}_{m}(h)</annotation></semantics></math> denote the forecast error of model <math id="S2.SS6.p3.2.m2" class="ltx_Math" alttext="m" display="inline" intent=":literal"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math> on the horizon <math id="S2.SS6.p3.3.m3" class="ltx_Math" alttext="h" display="inline" intent=":literal"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>, and let <math id="S2.SS6.p3.4.m4" class="ltx_Math" alttext="\mathrm{Err}_{\mathrm{pers}}(h)" display="inline" intent=":literal"><semantics><mrow><msub><mi>Err</mi><mi>pers</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{Err}_{\mathrm{pers}}(h)</annotation></semantics></math> denote the corresponding persistence error. Persistence-relative skill is defined as</p>
+</div>
+<div id="S2.SS6.p4" class="ltx_para">
+<table id="S2.E1" class="ltx_equation ltx_eqn_table">
+
+<tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
+<td class="ltx_eqn_cell ltx_eqn_left_padleft"></td>
+<td class="ltx_eqn_cell ltx_align_left"><math id="S2.E1.m1" class="ltx_Math" alttext="SS_{m}(h)=1-\frac{\mathrm{Err}_{m}(h)}{\mathrm{Err}_{\mathrm{pers}}(h)}." display="block" intent=":literal"><semantics><mrow><mrow><mrow><mi>S</mi><mo lspace="0em" rspace="0em">​</mo><msub><mi>S</mi><mi>m</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><mo>=</mo><mrow><mn>1</mn><mo>−</mo><mfrac><mrow><msub><mi>Err</mi><mi>m</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><mrow><msub><mi>Err</mi><mi>pers</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow></mfrac></mrow></mrow><mo lspace="0em">.</mo></mrow><annotation encoding="application/x-tex">SS_{m}(h)=1-\frac{\mathrm{Err}_{m}(h)}{\mathrm{Err}_{\mathrm{pers}}(h)}.</annotation></semantics></math></td>
+<td class="ltx_eqn_cell ltx_eqn_left_padright"></td>
+<td rowspan="1" class="ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_right"><span class="ltx_tag ltx_tag_equation ltx_align_right">(1)</span></td>
+</tr></tbody>
+</table>
+</div>
+<div id="S2.SS6.p5" class="ltx_para">
+<p id="S2.SS6.p5.1" class="ltx_p">A positive value indicates an improvement over persistence, a zero value indicates parity with persistence, and a negative value indicates that the model performs worse than persistence. This normalization enables comparisons that are operationally interpretable across horizons.</p>
+</div>
+</section>
+<section id="S2.SS7" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.7 </span>Definition of the Predictability Horizon, H<sup id="S2.SS7.1.1" class="ltx_sup">*</sup>
+</h3>
+
+<div id="S2.SS7.p1" class="ltx_para">
+<p id="S2.SS7.p1.1" class="ltx_p">To summarize the usefulness of the horizon-dependent forecast, we define the predictability horizon, H<sup id="S2.SS7.p1.1.1" class="ltx_sup">∗</sup>, as the maximum forecast horizon at which a model preserves positive persistence-relative skill:</p>
+</div>
+<div id="S2.SS7.p2" class="ltx_para">
+<table id="S2.E2" class="ltx_equation ltx_eqn_table">
+
+<tbody><tr class="ltx_equation ltx_eqn_row ltx_align_baseline">
+<td class="ltx_eqn_cell ltx_eqn_left_padleft"></td>
+<td class="ltx_eqn_cell ltx_align_left"><math id="S2.E2.m1" class="ltx_Math" alttext="H^{*}=\max\left\{h\in\{1,\dots,7\}:SS_{m}(h)&gt;0\right\}." display="block" intent=":literal"><semantics><mrow><mrow><msup><mi>H</mi><mo>∗</mo></msup><mo>=</mo><mrow><mi>max</mi><mo>⁡</mo><mrow><mo>{</mo><mrow><mrow><mi>h</mi><mo>∈</mo><mrow><mo stretchy="false">{</mo><mn>1</mn><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><mn>7</mn><mo rspace="0.278em" stretchy="false">}</mo></mrow></mrow><mo rspace="0.278em">:</mo><mrow><mrow><mi>S</mi><mo lspace="0em" rspace="0em">​</mo><msub><mi>S</mi><mi>m</mi></msub><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><mo>&gt;</mo><mn>0</mn></mrow></mrow><mo>}</mo></mrow></mrow></mrow><mo lspace="0em">.</mo></mrow><annotation encoding="application/x-tex">H^{*}=\max\left\{h\in\{1,\dots,7\}:SS_{m}(h)&gt;0\right\}.</annotation></semantics></math></td>
+<td class="ltx_eqn_cell ltx_eqn_left_padright"></td>
+<td rowspan="1" class="ltx_eqn_cell ltx_eqn_eqno ltx_align_middle ltx_align_right"><span class="ltx_tag ltx_tag_equation ltx_align_right">(2)</span></td>
+</tr></tbody>
+</table>
+</div>
+<div id="S2.SS7.p3" class="ltx_para">
+<p id="S2.SS7.p3.3" class="ltx_p">Under this definition, H<sup id="S2.SS7.p3.3.1" class="ltx_sup">∗</sup> is not a claim of theoretical predictability in the information-theoretic sense, but rather an operational criterion tied to benchmark-relative usefulness. A model with larger H<sup id="S2.SS7.p3.3.2" class="ltx_sup">∗</sup> remains informative over a longer decision horizon; a model with H<math id="S2.SS7.p3.3.m3" class="ltx_math_unparsed" alttext="{}^{*}=0" display="inline" intent=":literal"><semantics><mrow><mmultiscripts><mo>=</mo><mprescripts></mprescripts><mrow></mrow><mo>∗</mo></mmultiscripts><mn>0</mn></mrow><annotation encoding="application/x-tex">{}^{*}=0</annotation></semantics></math> provides no advantage over persistence at any evaluated lead time.</p>
+</div>
+<div id="S2.SS7.p4" class="ltx_para">
+<p id="S2.SS7.p4.1" class="ltx_p">This formulation has two practical advantages. First, it converts a vector of horizon-specific skill values into a single interpretable summary of forecast durability. Second, it prevents overinterpretation of isolated short-horizon gains by requiring usefulness to be judged using persistence-relative skill at each lead time. In this way, H<sup id="S2.SS7.p4.1.1" class="ltx_sup">∗</sup> complements the standard accuracy metrics and makes the evaluation directly relevant to operational forecasting decisions.</p>
+</div>
+</section>
+<section id="S2.SS8" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">2.8 </span>Comparative Logic</h3>
+
+<div id="S2.SS8.p1" class="ltx_para">
+<p id="S2.SS8.p1.1" class="ltx_p">The comparison is interpreted along two axes. The first is <span id="S2.SS8.p1.1.1" class="ltx_text ltx_font_italic">accuracy</span>, assessed through horizon-specific error values. The second is <span id="S2.SS8.p1.1.2" class="ltx_text ltx_font_italic">operational usefulness</span>, assessed through persistence-relative skill and H<sup id="S2.SS8.p1.1.3" class="ltx_sup">∗</sup>. This distinction is important because the model with the lowest average error is not necessarily the model with the most durable predictive usefulness under realistic deployment conditions.</p>
+</div>
+<div id="S2.SS8.p2" class="ltx_para">
+<p id="S2.SS8.p2.1" class="ltx_p">Accordingly, the main empirical result sought in this study is not simply whether one model is more accurate than another, but whether model rankings remain stable once the evaluation is conducted under rolling-origin conditions and interpreted using persistence-relative skill. Any reduction, disappearance, or reversal of apparent advantages across horizons is treated as substantively informative evidence about operational predictability rather than as a secondary robustness check.</p>
+</div>
+</section>
+</section>
+<section id="S3" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">3 </span>Results</h2>
+
+<section id="S3.SS1" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">3.1 </span>Case Study Results: Elche Urban Background Station</h3>
+
+<div id="S3.SS1.p1" class="ltx_para">
+<p id="S3.SS1.p1.1" class="ltx_p">This section reports the empirical results obtained for the Elche urban background station under the evaluation protocols defined in Section <a href="#S2" title="2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">2</span></a>. Results are presented by forecast horizon and model family in order to compare absolute error, persistence-relative skill, and ranking stability under static and rolling-origin evaluation.</p>
+</div>
+<section id="S3.SS1.SSS1" class="ltx_subsubsection">
+<h4 class="ltx_title ltx_title_subsubsection">
+<span class="ltx_tag ltx_tag_subsubsection">3.1.1 </span>Data Characteristics</h4>
+
+<div id="S3.SS1.SSS1.p1" class="ltx_para">
+<p id="S3.SS1.SSS1.p1.9" class="ltx_p">Quality-filtered data comprised 2,350 daily observations (January 2017–December 2024), representing
+65.1% of raw records (2,920). The series exhibits a mean PM<sub id="S3.SS1.SSS1.p1.9.1" class="ltx_sub"><span id="S3.SS1.SSS1.p1.9.1.1" class="ltx_text ltx_font_italic">10</span></sub> concentration of 20.1 <math id="S3.SS1.SSS1.p1.2.m2" class="ltx_Math" alttext="\mu" display="inline" intent=":literal"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>g m<sup id="S3.SS1.SSS1.p1.9.2" class="ltx_sup"><span id="S3.SS1.SSS1.p1.9.2.1" class="ltx_text ltx_font_italic">-3</span></sup> (median 18.0 <math id="S3.SS1.SSS1.p1.4.m4" class="ltx_Math" alttext="\mu" display="inline" intent=":literal"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>g m<sup id="S3.SS1.SSS1.p1.9.3" class="ltx_sup"><span id="S3.SS1.SSS1.p1.9.3.1" class="ltx_text ltx_font_italic">-3</span></sup>), with a right-skewed distribution reflecting episodic Saharan dust intrusions (maximum: 218.3 <math id="S3.SS1.SSS1.p1.6.m6" class="ltx_Math" alttext="\mu" display="inline" intent=":literal"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>g m<sup id="S3.SS1.SSS1.p1.9.4" class="ltx_sup"><span id="S3.SS1.SSS1.p1.9.4.1" class="ltx_text ltx_font_italic">-3</span></sup>). Annual data coverage improved from 51.2% in 2017 to more than
+92% from 2020 onward, with 2023 test-year coverage at 94.2% (344 observations). Exceedances of the
+daily limit value of 50 <math id="S3.SS1.SSS1.p1.8.m8" class="ltx_Math" alttext="\mu" display="inline" intent=":literal"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>g m<sup id="S3.SS1.SSS1.p1.9.5" class="ltx_sup"><span id="S3.SS1.SSS1.p1.9.5.1" class="ltx_text ltx_font_italic">-3</span></sup> constituted 2.5% of the observations in the 2023 test year,
+consistent with the predominantly Mediterranean urban-background character of the site.
+Figure <a href="#S3.F1" title="Figure 1 ‣ 3.1.1 Data Characteristics ‣ 3.1 Case Study Results: Elche Urban Background Station ‣ 3 Results ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">1</span></a> summarizes the temporal series and annual cycle of the daily PM10 series used in the empirical case study.</p>
+</div>
+<figure id="S3.F1" class="ltx_figure"><img src="2603.20315v1/pm10_diagnostics.png" id="S3.F1.g1" class="ltx_graphics ltx_centering ltx_img_landscape" width="452" height="303" alt="Refer to caption">
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 1: </span>Two-panel diagnostic summary of the daily PM10 series used in the empirical case study. Panel (a) shows the full daily time series. Panel (b) summarizes monthly seasonality through the distribution of monthly mean and median concentrations across the annual cycle.</figcaption>
+</figure>
+</section>
+<section id="S3.SS1.SSS2" class="ltx_subsubsection">
+<h4 class="ltx_title ltx_title_subsubsection">
+<span class="ltx_tag ltx_tag_subsubsection">3.1.2 </span>Static Chronological Split: Apparent Skill Stability</h4>
+
+<div id="S3.SS1.SSS2.p1" class="ltx_para">
+<p id="S3.SS1.SSS2.p1.1" class="ltx_p">We first evaluated XGBoost under a static chronological split using 1,645 training observations
+(2017–2022) and 325 held-out test observations from 2023 after feature engineering and horizon
+alignment. Forecast skill was computed against a standard persistence baseline for horizons
+<math id="S3.SS1.SSS2.p1.1.m1" class="ltx_Math" alttext="h=1,\ldots,7" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mrow><mn>1</mn><mo>,</mo><mi mathvariant="normal">…</mi><mo>,</mo><mn>7</mn></mrow></mrow><annotation encoding="application/x-tex">h=1,\ldots,7</annotation></semantics></math>.</p>
+</div>
+<div id="S3.SS1.SSS2.p2" class="ltx_para">
+<p id="S3.SS1.SSS2.p2.4" class="ltx_p">Under this protocol, XGBoost achieved positive skill across all horizons, with
+<math id="S3.SS1.SSS2.p2.1.m1" class="ltx_Math" alttext="\mathrm{SS}=0.231" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.231</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.231</annotation></semantics></math>–<math id="S3.SS1.SSS2.p2.2.m2" class="ltx_Math" alttext="0.299" display="inline" intent=":literal"><semantics><mn>0.299</mn><annotation encoding="application/x-tex">0.299</annotation></semantics></math>, yielding a nominal <math id="S3.SS1.SSS2.p2.3.m3" class="ltx_Math" alttext="H^{*}=7" display="inline" intent=":literal"><semantics><mrow><msup><mi>H</mi><mo>∗</mo></msup><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">H^{*}=7</annotation></semantics></math>. The profile was not strictly monotonic,
+with a local minimum at <math id="S3.SS1.SSS2.p2.4.m4" class="ltx_Math" alttext="h=3" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">h=3</annotation></semantics></math>, but it remained positive throughout. On this basis alone, the model would
+appear to provide stable multi-step added value relative to persistence. However, this conclusion
+changes materially once the validation protocol is made sequential and deployment-realistic.</p>
+</div>
+</section>
+<section id="S3.SS1.SSS3" class="ltx_subsubsection">
+<h4 class="ltx_title ltx_title_subsubsection">
+<span class="ltx_tag ltx_tag_subsubsection">3.1.3 </span>Rolling-Origin Evaluation: XGBoost</h4>
+
+<div id="S3.SS1.SSS3.p1" class="ltx_para">
+<p id="S3.SS1.SSS3.p1.1" class="ltx_p">We then re-evaluated XGBoost under rolling-origin evaluation with monthly fold updates over
+2020–2023, using an expanding training window and train-only preprocessing within each fold.
+Forty-seven valid monthly folds were retained after applying the minimum test-size criterion.</p>
+</div>
+<div id="S3.SS1.SSS3.p2" class="ltx_para">
+<p id="S3.SS1.SSS3.p2.10" class="ltx_p">Under rolling-origin evaluation, the apparent superiority of XGBoost no longer held uniformly.
+Mean persistence-relative skill was negative at <math id="S3.SS1.SSS3.p2.1.m1" class="ltx_Math" alttext="h=1" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h=1</annotation></semantics></math> (<math id="S3.SS1.SSS3.p2.2.m2" class="ltx_Math" alttext="\mathrm{SS}=-0.192" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mrow><mo>−</mo><mn>0.192</mn></mrow></mrow><annotation encoding="application/x-tex">\mathrm{SS}=-0.192</annotation></semantics></math>) and <math id="S3.SS1.SSS3.p2.3.m3" class="ltx_Math" alttext="h=3" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">h=3</annotation></semantics></math>
+(<math id="S3.SS1.SSS3.p2.4.m4" class="ltx_Math" alttext="\mathrm{SS}=-0.022" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mrow><mo>−</mo><mn>0.022</mn></mrow></mrow><annotation encoding="application/x-tex">\mathrm{SS}=-0.022</annotation></semantics></math>), near zero at <math id="S3.SS1.SSS3.p2.5.m5" class="ltx_Math" alttext="h=2" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">h=2</annotation></semantics></math> and <math id="S3.SS1.SSS3.p2.6.m6" class="ltx_Math" alttext="h=4" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">h=4</annotation></semantics></math>, and positive only at longer horizons
+(<math id="S3.SS1.SSS3.p2.7.m7" class="ltx_Math" alttext="h=5" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">h=5</annotation></semantics></math>–7, <math id="S3.SS1.SSS3.p2.8.m8" class="ltx_Math" alttext="\mathrm{SS}=0.067" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.067</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.067</annotation></semantics></math>–<math id="S3.SS1.SSS3.p2.9.m9" class="ltx_Math" alttext="0.137" display="inline" intent=":literal"><semantics><mn>0.137</mn><annotation encoding="application/x-tex">0.137</annotation></semantics></math>). The short-horizon failure was especially clear at
+<math id="S3.SS1.SSS3.p2.10.m10" class="ltx_Math" alttext="h=1" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h=1</annotation></semantics></math>, where 34 of 47 folds yielded non-positive skill, and the median skill was negative.</p>
+</div>
+<div id="S3.SS1.SSS3.p3" class="ltx_para">
+<p id="S3.SS1.SSS3.p3.1" class="ltx_p">This result indicates that the static protocol materially overstated the operational utility of
+XGBoost. In particular, the same model that appeared uniformly superior to persistence under a single
+held-out split did not systematically beat persistence once evaluated under sequentially updated,
+deployment-realistic conditions.</p>
+</div>
+</section>
+<section id="S3.SS1.SSS4" class="ltx_subsubsection">
+<h4 class="ltx_title ltx_title_subsubsection">
+<span class="ltx_tag ltx_tag_subsubsection">3.1.4 </span>Rolling-Origin Evaluation: SARIMA</h4>
+
+<div id="S3.SS1.SSS4.p1" class="ltx_para">
+<p id="S3.SS1.SSS4.p1.1" class="ltx_p">We next evaluated a seasonal statistical baseline under the same rolling-origin evaluation.
+SARIMA order was identified once on the initial 2017–2019 training window and then applied under
+monthly rolling-origin evaluation with fixed parameters and within-fold state updating.
+The selected specification was SARIMA<math id="S3.SS1.SSS4.p1.1.m1" class="ltx_Math" alttext="(2,0,2)(0,1,1)_{7}" display="inline" intent=":literal"><semantics><mrow><mrow><mo stretchy="false">(</mo><mn>2</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>2</mn><mo stretchy="false">)</mo></mrow><mo lspace="0em" rspace="0em">​</mo><msub><mrow><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mn>7</mn></msub></mrow><annotation encoding="application/x-tex">(2,0,2)(0,1,1)_{7}</annotation></semantics></math>.</p>
+</div>
+<div id="S3.SS1.SSS4.p2" class="ltx_para">
+<p id="S3.SS1.SSS4.p2.7" class="ltx_p">Unlike XGBoost, SARIMA maintained a positive mean skill across the full horizon range.
+Mean skill values were <math id="S3.SS1.SSS4.p2.1.m1" class="ltx_Math" alttext="\mathrm{SS}=0.027" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.027</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.027</annotation></semantics></math> at <math id="S3.SS1.SSS4.p2.2.m2" class="ltx_Math" alttext="h=1" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h=1</annotation></semantics></math>, increasing to
+<math id="S3.SS1.SSS4.p2.3.m3" class="ltx_Math" alttext="\mathrm{SS}=0.203" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.203</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.203</annotation></semantics></math> at <math id="S3.SS1.SSS4.p2.4.m4" class="ltx_Math" alttext="h=6" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">h=6</annotation></semantics></math> and remaining positive at <math id="S3.SS1.SSS4.p2.5.m5" class="ltx_Math" alttext="h=7" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">h=7</annotation></semantics></math> (<math id="S3.SS1.SSS4.p2.6.m6" class="ltx_Math" alttext="\mathrm{SS}=0.192" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.192</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.192</annotation></semantics></math>).
+Thus, SARIMA achieved a nominal <math id="S3.SS1.SSS4.p2.7.m7" class="ltx_Math" alttext="H^{*}=7" display="inline" intent=":literal"><semantics><mrow><msup><mi>H</mi><mo>∗</mo></msup><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">H^{*}=7</annotation></semantics></math> while also exhibiting a more robust short-horizon profile
+than XGBoost under the same temporal protocol.</p>
+</div>
+<div id="S3.SS1.SSS4.p3" class="ltx_para">
+<p id="S3.SS1.SSS4.p3.1" class="ltx_p">Most importantly, SARIMA outperformed XGBoost at every forecast horizon under rolling-origin
+evaluation. This reversal of model ranking relative to the static-split picture is the central
+empirical result of the Elche case study.</p>
+</div>
+</section>
+<section id="S3.SS1.SSS5" class="ltx_subsubsection">
+<h4 class="ltx_title ltx_title_subsubsection">
+<span class="ltx_tag ltx_tag_subsubsection">3.1.5 </span>Comparative Interpretation</h4>
+
+<div id="S3.SS1.SSS5.p1" class="ltx_para">
+<p id="S3.SS1.SSS5.p1.2" class="ltx_p">Taken together, the three experiments show that validation design can materially alter both the
+magnitude of apparent forecast skill and the ranking between competing model classes. Under static
+evaluation, XGBoost appeared uniformly superior to persistence and supported a straightforward
+<math id="S3.SS1.SSS5.p1.1.m1" class="ltx_Math" alttext="H^{*}=7" display="inline" intent=":literal"><semantics><mrow><msup><mi>H</mi><mo>∗</mo></msup><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">H^{*}=7</annotation></semantics></math> interpretation. Under rolling-origin evaluation, this picture changed substantially:
+XGBoost no longer maintained consistent short-horizon superiority, whereas SARIMA remained positive
+throughout and dominated XGBoost across <math id="S3.SS1.SSS5.p1.2.m2" class="ltx_Math" alttext="h=1" display="inline" intent=":literal"><semantics><mrow><mi>h</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h=1</annotation></semantics></math>–7.</p>
+</div>
+<div id="S3.SS1.SSS5.p2" class="ltx_para">
+<p id="S3.SS1.SSS5.p2.1" class="ltx_p">The practical implication is that model complexity alone is not a reliable guide to operational
+forecasting value. In this case study, a classical seasonal statistical model proved to be more robust than
+a more flexible machine-learning alternative once evaluation was aligned with deployment conditions.
+Accordingly, <math id="S3.SS1.SSS5.p2.1.m1" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> should not be interpreted in isolation. Its operational meaning depends on the
+full horizon-wise skill profile and on the temporal validation protocol under which it is computed.</p>
+</div>
+<figure id="S3.F2" class="ltx_figure"><img src="2603.20315v1/h_star_evaluation.png" id="S3.F2.g1" class="ltx_graphics ltx_centering ltx_img_landscape" width="438" height="165" alt="Refer to caption">
+<figcaption class="ltx_caption ltx_centering"><span class="ltx_tag ltx_tag_figure">Figure 2: </span>Static-split H<sup id="S3.F2.10.1" class="ltx_sup">∗</sup> evaluation for XGBoost on the empirical case study. Under a single chronological train/test partition, XGBoost remains above persistence across all horizons (<math id="S3.F2.6.m2" class="ltx_Math" alttext="\mathrm{SS}=0.231" display="inline" intent=":literal"><semantics><mrow><mi>SS</mi><mo>=</mo><mn>0.231</mn></mrow><annotation encoding="application/x-tex">\mathrm{SS}=0.231</annotation></semantics></math>–<math id="S3.F2.7.m3" class="ltx_Math" alttext="0.299" display="inline" intent=":literal"><semantics><mn>0.299</mn><annotation encoding="application/x-tex">0.299</annotation></semantics></math>), yielding a nominal <math id="S3.F2.8.m4" class="ltx_Math" alttext="H^{*}=7" display="inline" intent=":literal"><semantics><mrow><msup><mi>H</mi><mo>∗</mo></msup><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">H^{*}=7</annotation></semantics></math>. This result is informative as a single-split benchmark, but it is not representative of the rolling-origin ranking reported in the main text.</figcaption>
+</figure>
+</section>
+</section>
+</section>
+<section id="S4" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">4 </span>Discussion</h2>
+
+<section id="S4.SS1" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">4.1 </span>Validation Protocol Reverses Model Rankings</h3>
+
+<div id="S4.SS1.p1" class="ltx_para">
+<p id="S4.SS1.p1.1" class="ltx_p">These results have two methodological implications for multi-step air-quality forecasting. First, they show that model assessment cannot be separated from temporal validation design. Apparent gains observed under a single static split may not reflect stable forecasting skill once performance is examined across repeated forecast origins and under information constraints consistent with operational use. In this sense, evaluation design is not merely a reporting choice, but part of the substantive inferential framework through which model usefulness is established.</p>
+</div>
+<div id="S4.SS1.p2" class="ltx_para">
+<p id="S4.SS1.p2.1" class="ltx_p">Second, the results reinforce the importance of interpreting forecast performance relative to a minimal operational benchmark and across the full horizon of interest. In highly autocorrelated pollution series, improvements in aggregate error do not necessarily imply meaningful added value in practice. A persistence-relative perspective, together with the predictability horizon H<sup id="S4.SS1.p2.1.1" class="ltx_sup">∗</sup>, makes it possible to distinguish between nominal predictive accuracy and sustained operational usefulness. This distinction is especially relevant when forecast outputs are intended to support intervention timing rather than retrospective model comparison alone.</p>
+</div>
+</section>
+<section id="S4.SS2" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">4.2 </span>H<sup id="S4.SS2.2.1" class="ltx_sup">∗</sup> Interpretation: Beyond the Nominal Value</h3>
+
+<div id="S4.SS2.p1" class="ltx_para">
+<p id="S4.SS2.p1.1" class="ltx_p">The Elche case study highlights that identical H<sup id="S4.SS2.p1.1.1" class="ltx_sup">∗</sup> values may conceal materially different operational profiles. In this setting, models with similar nominal predictability horizons differed substantially in the consistency of their persistence-relative skill across intermediate lead times, indicating that horizon-specific behavior remains important even when the terminal horizon summary is unchanged.</p>
+</div>
+<div id="S4.SS2.p2" class="ltx_para">
+<p id="S4.SS2.p2.1" class="ltx_p">This ranking sensitivity has an important methodological implication: conclusions about model adequacy in multi-step forecasting depend not only on model class but also on whether evaluation preserves the temporal structure of deployment. In practice, this means that apparent superiority under a single holdout period should be interpreted cautiously unless it remains stable across repeated forecast origins and against a transparent operational benchmark.</p>
+</div>
+<div id="S4.SS2.p3" class="ltx_para">
+<p id="S4.SS2.p3.3" class="ltx_p">This contrast also suggests that H<sup id="S4.SS2.p3.3.1" class="ltx_sup">∗</sup> should not be interpreted in isolation. For operational assessment, it is informative to examine the full skill profile <math id="S4.SS2.p3.2.m2" class="ltx_Math" alttext="\text{Skill}(h)" display="inline" intent=":literal"><semantics><mrow><mtext>Skill</mtext><mo lspace="0em" rspace="0em">​</mo><mrow><mo stretchy="false">(</mo><mi>h</mi><mo stretchy="false">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{Skill}(h)</annotation></semantics></math> across the horizon range, since models with similar terminal horizons may differ substantially in the stability and consistency of their persistence-relative performance across intermediate lead times. From this perspective, H<sup id="S4.SS2.p3.3.2" class="ltx_sup">∗</sup> is most useful when read together with the horizon-wise skill trajectory rather than as a stand-alone summary.</p>
+</div>
+</section>
+<section id="S4.SS3" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">4.3 </span>Implications for Air Quality Management</h3>
+
+<div id="S4.SS3.p1" class="ltx_para">
+<p id="S4.SS3.p1.2" class="ltx_p"><span id="S4.SS3.p1.2.1" class="ltx_text ltx_font_bold">Deciding when an advanced model is worth deploying.</span> The H<sup id="S4.SS3.p1.2.2" class="ltx_sup">∗</sup> metric answers a central operational question relative to a specified baseline (here, persistence) under an explicit temporal validation protocol: it summarizes the nominal upper horizon at which mean skill is positive, and the accompanying skill profile quantifies the magnitude and fold-to-fold stability of any gains. An agency can benchmark a candidate model against persistence under rolling-origin evaluation using <math id="S4.SS3.p1.2.m2" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> together with the full horizon-wise skill profile, thereby grounding deployment decisions in protocol-consistent evidence rather than in a single static split that can overstate apparent operational utility.</p>
+</div>
+<div id="S4.SS3.p2" class="ltx_para">
+<p id="S4.SS3.p2.1" class="ltx_p"><span id="S4.SS3.p2.1.1" class="ltx_text ltx_font_bold">Horizon-specific reliability for warnings and episode management.</span> The skill profile
+underlying H<sup id="S4.SS3.p2.1.2" class="ltx_sup">∗</sup> enables horizon-specific decision rules. For the one-to-seven-day forecast window considered in this study, agencies can identify horizon-specific operational regimes rather than assume uniform model superiority: in our case study, XGBoost did not systematically outperform persistence at short and intermediate horizons, whereas SARIMA maintained positive mean skill throughout the full range.</p>
+</div>
+<div id="S4.SS3.p3" class="ltx_para">
+<p id="S4.SS3.p3.1" class="ltx_p"><span id="S4.SS3.p3.1.1" class="ltx_text ltx_font_bold">Single-station scope and generalizability.</span> The empirical illustration in this study uses a single monitoring station (Elche, southeastern Spain). This setting serves to illustrate the evaluation logic of the H<sup id="S4.SS3.p3.1.2" class="ltx_sup">∗</sup> framework and to show how leakage-safe temporal validation can alter conclusions about operational skill in practice. However, the empirical patterns reported here should be interpreted as station-specific evidence rather than as directly generalizable across sites, and the extension to multi-station settings remains an important next step.</p>
+</div>
+</section>
+<section id="S4.SS4" class="ltx_subsection">
+<h3 class="ltx_title ltx_title_subsection">
+<span class="ltx_tag ltx_tag_subsection">4.4 </span>Limitations</h3>
+
+<div id="S4.SS4.p1" class="ltx_para">
+<p id="S4.SS4.p1.6" class="ltx_p">A further limitation concerns the conditional interpretation of <math id="S4.SS4.p1.1.m1" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> itself. First, the persistence benchmark used in this study is operationally appropriate as a transparent reference, but it is not necessarily the strongest naive baseline at longer horizons; seasonal or climatological baselines may become increasingly competitive as the horizon increases, and future work should evaluate <math id="S4.SS4.p1.2.m2" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> relative to multiple baseline families rather than persistence alone. Second, the present analysis is descriptive rather than inferential: positive mean skill was not subjected to formal significance testing under serial dependence here, so <math id="S4.SS4.p1.3.m3" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> should not be interpreted as a hypothesis-test threshold but as an empirical summary conditional on the observed folds. Third, continuous-error metrics such as RMSE and skill scores do not fully capture operational utility for rare exceedance events; a model may perform modestly in continuous terms yet still be valuable for threshold-oriented warning tasks, so future work should complement regression skill with exceedance-focused evaluation. Fourth, the reported predictability horizon is conditional on the information set used here, which is intentionally restricted to local PM<sub id="S4.SS4.p1.6.1" class="ltx_sub"><span id="S4.SS4.p1.6.1.1" class="ltx_text ltx_font_italic">10</span></sub> history and associated covariates; they should therefore be interpreted as operational limits under partial information, not as absolute physical predictability limits of the atmosphere. Finally, <math id="S4.SS4.p1.5.m5" class="ltx_Math" alttext="H^{*}" display="inline" intent=":literal"><semantics><msup><mi>H</mi><mo>∗</mo></msup><annotation encoding="application/x-tex">H^{*}</annotation></semantics></math> is inherently dependent on spatial and temporal aggregation: the horizon obtained from daily station-level PM<sub id="S4.SS4.p1.6.2" class="ltx_sub"><span id="S4.SS4.p1.6.2.1" class="ltx_text ltx_font_italic">10</span></sub> cannot be assumed to transfer unchanged to hourly, weekly, multi-station, or spatially aggregated settings.</p>
+</div>
+</section>
+</section>
+<section id="S5" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">
+<span class="ltx_tag ltx_tag_section">5 </span>Conclusion</h2>
+
+<div id="S5.p1" class="ltx_para">
+<p id="S5.p1.1" class="ltx_p">This study examined multi-step PM<sub id="S5.p1.1.1" class="ltx_sub"><span id="S5.p1.1.1.1" class="ltx_text ltx_font_italic">10</span></sub> forecasting from the perspective of operational predictability under temporally coherent evaluation. The main methodological message is that conclusions about forecast usefulness depend not only on model class or aggregate error magnitude, but also on whether evaluation preserves temporal order, avoids non-causal preprocessing, and assesses skill relative to an operationally meaningful benchmark. From this perspective, validation design is part of the inferential basis on which forecasting claims should be interpreted.</p>
+</div>
+<div id="S5.p2" class="ltx_para">
+<p id="S5.p2.1" class="ltx_p">The Elche case study supports three broad conclusions. First, persistence provides a strong and necessary reference for interpreting whether apparent predictive gains are substantively useful in practice. Second, model adequacy is horizon-dependent and may change once performance is examined across repeated forecast origins rather than under a single static split. Third, the predictability horizon H<sup id="S5.p2.1.1" class="ltx_sup">∗</sup> is most informative when interpreted together with the full horizon-wise skill profile since operational usefulness depends not only on whether skill remains positive but also on how consistently it is sustained across lead times.</p>
+</div>
+<div id="S5.p3" class="ltx_para">
+<p id="S5.p3.1" class="ltx_p">These findings also suggest a corresponding set of methodological priorities for multi-step air-quality forecasting studies. Forecast evaluation should use rolling-origin evaluation with train-only preprocessing so that model assessment remains aligned with the information actually available at forecast time. Persistence-relative skill should be reported alongside conventional error metrics, since lower RMSE or MAE does not necessarily imply meaningful operational improvement. In addition, H<sup id="S5.p3.1.1" class="ltx_sup">∗</sup> should be interpreted as a protocol-dependent operational summary rather than as an intrinsic property of the pollutant series or the model class. Its value lies precisely in making explicit how forecast usefulness depends on evaluation design.</p>
+</div>
+<div id="S5.p4" class="ltx_para">
+<p id="S5.p4.1" class="ltx_p">The proposed framework is intended to be model-agnostic and transferable in methodological terms. Although the present illustration is based on a single Mediterranean urban background station, the evaluation logic extends naturally to other monitoring sites, pollutants, and forecasting architectures, provided that temporal causality is preserved and skill is interpreted as persistence-relative skill. What should transfer across settings is not a fixed numerical horizon but the discipline of evaluating whether forecast usefulness survives under deployment-realistic conditions.</p>
+</div>
+<div id="S5.p5" class="ltx_para">
+<p id="S5.p5.2" class="ltx_p">Several limitations should be stated explicitly. The empirical analysis is based on one station and a restricted set of forecast families, so the reported H<sup id="S5.p5.2.1" class="ltx_sup">∗</sup> values should not be generalized beyond the present setting. In addition, H<sup id="S5.p5.2.2" class="ltx_sup">∗</sup> is a compact summary and does not replace the full horizon-wise skill profile, which remains necessary for interpretation when models exhibit heterogeneous behaviour across lead times.</p>
+</div>
+<div id="S5.p6" class="ltx_para">
+<p id="S5.p6.1" class="ltx_p">Future work should extend this framework across stations, pollutants, and climatic regimes, and test whether the ranking reversals observed here persist under broader spatial and temporal heterogeneity. A second priority is to quantify the extent to which apparent predictive gains are reduced when static evaluation is replaced by deployment-realistic rolling-origin evaluation. Such comparisons would help clarify when additional model complexity genuinely extends the operational horizon and when it mainly exploits evaluation artifacts.</p>
+</div>
+</section>
+<section id="Sx1" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">Code Availability</h2>
+
+<div id="Sx1.p1" class="ltx_para">
+<p id="Sx1.p1.1" class="ltx_p">Code and data will be publicly available at GitHub and Zenodo upon acceptance.</p>
+</div>
+</section>
+<section id="Sx2" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">Data Availability</h2>
+
+<div id="Sx2.p1" class="ltx_para">
+<p id="Sx2.p1.1" class="ltx_p">The PM10 dataset used in this study is publicly available from the Red de Vigilancia y Control de la Calidad del Aire of the Comunitat Valenciana.</p>
+</div>
+</section>
+<section id="Sx3" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">Software</h2>
+
+<div id="Sx3.p1" class="ltx_para">
+<p id="Sx3.p1.1" class="ltx_p">All analysis was performed in Python. Code will be released upon acceptance.</p>
+</div>
+</section>
+<section id="Sx4" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">CRediT Authorship Contribution Statement</h2>
+
+<div id="Sx4.p1" class="ltx_para">
+<p id="Sx4.p1.1" class="ltx_p">Federico García Crespi: Conceptualization, Methodology, Software, Formal analysis, Writing – Original Draft, Writing – Review &amp; Editing.
+Eduardo Yubero Funes: Validation, Writing – Review &amp; Editing, Supervision.
+Marina Alfosea Simón: Validation, Writing – Review &amp; Editing, Supervision.</p>
+</div>
+</section>
+<section id="Sx5" class="ltx_section">
+<h2 class="ltx_title ltx_title_section">Declaration of Competing Interests</h2>
+
+<div id="Sx5.p1" class="ltx_para">
+<p id="Sx5.p1.1" class="ltx_p">The authors declare no competing interests.</p>
+</div>
+</section>
+<section id="bib" class="ltx_bibliography">
+<h2 class="ltx_title ltx_title_bibliography">References</h2>
+
+<ul id="bib.L1" class="ltx_biblist">
+<li id="bib.bib36" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[1]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">V. Cerqueira, L. Torgo, and I. Mozetič</span><span class="ltx_text ltx_bib_year"> (2020)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Evaluating time series forecasting models: an empirical study on performance estimation methods</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">Machine Learning</span> <span class="ltx_text ltx_bib_volume">109</span> (<span class="ltx_text ltx_bib_number">11</span>), <span class="ltx_text ltx_bib_pages"> pp. 1997–2028</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1007/s10665-020-10076-0" title="" class="ltx_ref doi ltx_bib_external">Document</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS3.p2.1" title="2.3 Forecasting Protocols ‣ 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§2.3</span></a>.
+</span>
+</li>
+<li id="bib.bib8" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[2]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">European Parliament and Council</span><span class="ltx_text ltx_bib_year"> (2008)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Directive 2008/50/EC on ambient air quality and cleaner air for europe</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">Official Journal of the European Union</span> <span class="ltx_text ltx_bib_volume">L 152/1</span>.
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p1.3" title="1 Introduction ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§1</span></a>.
+</span>
+</li>
+<li id="bib.bib11" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[3]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">J. Gómez-Gómez, E. Gutiérrez de Ravé, and F.J. Jiménez-Hornero</span><span class="ltx_text ltx_bib_year"> (2025)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Assessment of deep neural network models for direct and recursive multi-step prediction of pm10 in southern spain</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">Forecasting</span> <span class="ltx_text ltx_bib_volume">7</span> (<span class="ltx_text ltx_bib_number">1</span>), <span class="ltx_text ltx_bib_pages"> pp. 6</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.3390/forecast7010006" title="" class="ltx_ref doi ltx_bib_external">Document</a>,
+<a href="https://doi.org/10.3390/forecast7010006" title="" class="ltx_ref ltx_bib_external">Link</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p3.1" title="1 Introduction ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§1</span></a>.
+</span>
+</li>
+<li id="bib.bib35" class="ltx_bibitem ltx_bib_book">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[4]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">R. J. Hyndman and G. Athanasopoulos</span><span class="ltx_text ltx_bib_year"> (2021)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Forecasting: principles and practice</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_edition">3rd edition</span>,  <span class="ltx_text ltx_bib_publisher">OTexts</span>, <span class="ltx_text ltx_bib_place">Melbourne, Australia</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://otexts.com/fpp3" title="" class="ltx_ref ltx_bib_external">Link</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S2.SS3.p3.1" title="2.3 Forecasting Protocols ‣ 2 Methodology ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§2.3</span></a>.
+</span>
+</li>
+<li id="bib.bib19" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[5]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">O. Krylova and Y. Okhrin</span><span class="ltx_text ltx_bib_year"> (2021)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Meta-learning framework for forecasting air quality</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">Environmental Modelling &amp; Software</span> <span class="ltx_text ltx_bib_volume">144</span>, <span class="ltx_text ltx_bib_pages"> pp. 105150</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1016/j.envsoft.2021.105150" title="" class="ltx_ref doi ltx_bib_external">Document</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p1.3" title="1 Introduction ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§1</span></a>.
+</span>
+</li>
+<li id="bib.bib34" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[6]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">L. J. Tashman</span><span class="ltx_text ltx_bib_year"> (2000)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Out-of-sample tests of forecasting accuracy: an analysis and review</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">International Journal of Forecasting</span> <span class="ltx_text ltx_bib_volume">16</span> (<span class="ltx_text ltx_bib_number">4</span>), <span class="ltx_text ltx_bib_pages"> pp. 437–450</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1016/S0169-2070%2800%2900065-0" title="" class="ltx_ref doi ltx_bib_external">Document</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p2.1" title="1 Introduction ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§1</span></a>.
+</span>
+</li>
+<li id="bib.bib31" class="ltx_bibitem ltx_bib_article">
+<span class="ltx_tag ltx_bib_key ltx_role_refnum ltx_tag_bibitem">[7]</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_author">A. Vlachogianni, P. Kassomenos, A. Karppinen, S. Karakitsios, and J. Kukkonen</span><span class="ltx_text ltx_bib_year"> (2011)</span>
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_title">Evaluation of a multiple regression model for the forecasting of NOx and PM10 in Athens and Helsinki</span>.
+</span>
+<span class="ltx_bibblock"><span class="ltx_text ltx_bib_journal">Science of the Total Environment</span> <span class="ltx_text ltx_bib_volume">409</span>, <span class="ltx_text ltx_bib_pages"> pp. 1559–1571</span>.
+</span>
+<span class="ltx_bibblock">External Links: <span class="ltx_text ltx_bib_links"><a href="https://dx.doi.org/10.1016/j.scitotenv.2010.12.040" title="" class="ltx_ref doi ltx_bib_external">Document</a></span>
+</span>
+<span class="ltx_bibblock ltx_bib_cited">Cited by: <a href="#S1.p1.3" title="1 Introduction ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">§1</span></a>.
+</span>
+</li>
+</ul>
+</section>
+<section id="A1" class="ltx_appendix">
+<h2 class="ltx_title ltx_title_appendix">
+<span class="ltx_tag ltx_tag_appendix">Appendix A </span>Supplementary Material C: H<sup id="A1.3.1" class="ltx_sup">∗</sup> Computation Pseudocode</h2>
+
+<div id="A1.p1" class="ltx_para">
+<p id="A1.p1.1" class="ltx_p">Algorithm <a href="#A1.F3" title="Figure 3 ‣ Appendix A Supplementary Material C: H∗ Computation Pseudocode ‣ Rolling-Origin Validation Reverses Model Rankings in Multi-Step PM10 Forecasting: XGBoost, SARIMA, and Persistence" class="ltx_ref"><span class="ltx_text ltx_ref_tag">3</span></a> presents the pseudocode for the H<sup id="A1.p1.1.1" class="ltx_sup">∗</sup> computation pipeline. A full Python implementation will be made available upon acceptance.</p>
+</div>
+<figure id="A1.F3" class="ltx_figure"><pre id="A1.F3.3" class="ltx_verbatim ltx_centering ltx_font_typewriter" style="font-size:90%;">
+Algorithm: H* Computation (Rolling-Origin)
+INPUT:  Y = {y_1,...,y_T}, model M, max horizon H_max,
+        initial train end t_0, evaluation window [t_0+1, T-H_max]
+OUTPUT: H*, Skill(h) for h = 1,...,H_max
+
+1. Fix initial training window: Y[1..t_0]
+   (e.g., 2017-2019 for daily PM10 series)
+
+2. FOR each monthly origin t in [t_0+1, T-H_max]:
+     a. TRAIN:    fit M on Y[1..t-1];
+                  estimate preprocessing params P ONLY from Y[1..t-1]
+     b. FORECAST: y_hat[t+h] = M(Y[1..t-1], P) for h=1,...,H_max
+     c. PERSIST:  pers[t+h] = y_t  (standard lag-1 persistence,
+                                     same origin for all horizons)
+
+3. FOR h = 1 to H_max:
+     a. RMSE_M[h]    = sqrt( mean_t( (y_hat[t+h] - y[t+h])^2 ) )
+     b. RMSE_Pers[h] = sqrt( mean_t( (y_t - y[t+h])^2 ) )
+     c. Skill[h]     = 1 - RMSE_M[h] / RMSE_Pers[h]
+
+4. H* = max{ h : Skill[h] &gt; 0 }
+   (nominal; interpret together with full Skill[1..H_max] profile)
+
+5. RETURN H*, Skill[1..H_max]
+</pre>
+<figcaption class="ltx_caption ltx_centering" style="font-size:90%;"><span class="ltx_tag ltx_tag_figure">Figure 3: </span>Pseudocode for H<sup id="A1.F3.8.1" class="ltx_sup">∗</sup> computation under rolling-origin validation.
+Key constraint: all preprocessing parameters estimated exclusively from
+training data at each fold (step 2a).</figcaption>
+</figure>
+</section>
+</article>
+</div>
+</div>
+<footer class="arxiv-html-footer">
+  <div class="ltx_page_logo">
+    Experimental support, please
+    <a href="./2603.20315v1/__stdout.txt" class="ltx_ref"
+    target="_blank" rel="nofollow">view the build logs</a>
+    for errors. Generated by
+    <a href="https://math.nist.gov/~BMiller/LaTeXML/" target="_blank" class="ltx_ref ltx_LaTeXML_logo">
+      <span style="letter-spacing: -0.2em; margin-right: 0.1em;">
+        L
+        <span style="font-size: 70%; position: relative; bottom: 2.2pt;">A</span>
+        T
+        <span style="position: relative; bottom: -0.4ex;">E</span>
+      </span>
+      <span class="ltx_font_smallcaps">xml</span>
+      <img alt="[LOGO]"
+        src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAsAAAAOCAYAAAD5YeaVAAAAAXNSR0IArs4c6QAAAAZiS0dEAP8A/wD/oL2nkwAAAAlwSFlzAAALEwAACxMBAJqcGAAAAAd0SU1FB9wKExQZLWTEaOUAAAAddEVYdENvbW1lbnQAQ3JlYXRlZCB3aXRoIFRoZSBHSU1Q72QlbgAAAdpJREFUKM9tkL+L2nAARz9fPZNCKFapUn8kyI0e4iRHSR1Kb8ng0lJw6FYHFwv2LwhOpcWxTjeUunYqOmqd6hEoRDhtDWdA8ApRYsSUCDHNt5ul13vz4w0vWCgUnnEc975arX6ORqN3VqtVZbfbTQC4uEHANM3jSqXymFI6yWazP2KxWAXAL9zCUa1Wy2tXVxheKA9YNoR8Pt+aTqe4FVVVvz05O6MBhqUIBGk8Hn8HAOVy+T+XLJfLS4ZhTiRJgqIoVBRFIoric47jPnmeB1mW/9rr9ZpSSn3Lsmir1fJZlqWlUonKsvwWwD8ymc/nXwVBeLjf7xEKhdBut9Hr9WgmkyGEkJwsy5eHG5vN5g0AKIoCAEgkEkin0wQAfN9/cXPdheu6P33fBwB4ngcAcByHJpPJl+fn54mD3Gg0NrquXxeLRQAAwzAYj8cwTZPwPH9/sVg8PXweDAauqqr2cDjEer1GJBLBZDJBs9mE4zjwfZ85lAGg2+06hmGgXq+j3+/DsixYlgVN03a9Xu8jgCNCyIegIAgx13Vfd7vdu+FweG8YRkjXdWy329+dTgeSJD3ieZ7RNO0VAXAPwDEAO5VKndi2fWrb9jWl9Esul6PZbDY9Go1OZ7PZ9z/lyuD3OozU2wAAAABJRU5ErkJggg==">
+    </a>.
+  </div>
+  <div class="keyboard-glossary">
+    <h2>Instructions for reporting errors</h2>
+    <p>We are continuing to improve HTML versions of papers, and your feedback helps enhance accessibility and mobile
+      support. To report errors in the HTML that will help us improve conversion and rendering, choose any of the
+      methods listed below:</p>
+    <ul>
+      <li>Click the "Report Issue" <span class="mobile-only">(<svg role="presentation"
+            style="display: inline-block; vertical-align: middle; fill: var(--text-color);" aria-hidden="true"
+            height="1em" viewBox="0 0 640 640">
+            <path
+              d="M224 160C224 107 267 64 320 64C373 64 416 107 416 160L416 163.6C416 179.3 403.3 192 387.6 192L252.5 192C236.8 192 224.1 179.3 224.1 163.6L224.1 160zM569.6 172.8C580.2 186.9 577.3 207 563.2 217.6L465.4 290.9C470.7 299.8 474.7 309.6 477.2 320L576 320C593.7 320 608 334.3 608 352C608 369.7 593.7 384 576 384L480 384L480 416C480 418.6 479.9 421.3 479.8 423.9L563.2 486.4C577.3 497 580.2 517.1 569.6 531.2C559 545.3 538.9 548.2 524.8 537.6L461.7 490.3C438.5 534.5 395.2 566.5 344 574.2L344 344C344 330.7 333.3 320 320 320C306.7 320 296 330.7 296 344L296 574.2C244.8 566.5 201.5 534.5 178.3 490.3L115.2 537.6C101.1 548.2 81 545.3 70.4 531.2C59.8 517.1 62.7 497 76.8 486.4L160.2 423.9C160.1 421.3 160 418.7 160 416L160 384L64 384C46.3 384 32 369.7 32 352C32 334.3 46.3 320 64 320L162.8 320C165.3 309.6 169.3 299.8 174.6 290.9L76.8 217.6C62.7 207 59.8 186.9 70.4 172.8C81 158.7 101.1 155.8 115.2 166.4L224 248C236.3 242.9 249.8 240 264 240L376 240C390.2 240 403.7 242.8 416 248L524.8 166.4C538.9 155.8 559 158.7 569.6 172.8z" />
+          </svg>)</span> button, located in the page header.</li>
+    </ul>
+    <p><strong>Tip:</strong> You can select the relevant text first, to include it in your report.</p>
+    <p>Our team has already identified <a class="ltx_ref" href="https://github.com/arXiv/html_feedback/issues"
+        target="_blank">the following issues</a>. We appreciate your time reviewing and reporting rendering errors we
+      may not have found yet. Your efforts will help us improve the HTML versions for all readers, because disability
+      should not be a barrier to accessing research. Thank you for your continued support in championing open access for
+      all.</p>
+    <p>Have a free development cycle? Help support accessibility at arXiv! Our collaborators at LaTeXML maintain a <a
+        class="ltx_ref" href="https://github.com/brucemiller/LaTeXML/wiki/Porting-LaTeX-packages-for-LaTeXML"
+        target="_blank">list of packages that need conversion</a>, and welcome <a class="ltx_ref"
+        href="https://github.com/brucemiller/LaTeXML/issues" target="_blank">developer contributions</a>.</p>
+  </div>
+</footer><footer class="ds-site-footer">
+  <div class="ds-site-footer-grid">
+    <div class="ds-site-footer-main">
+      <div class="ds-site-footer-ack">
+        We gratefully acknowledge support from
+        our <strong>major funders</strong>,
+        <a href="https://info.arxiv.org/about/ourmembers.html"><strong>member institutions</strong></a><span class="ack-member-inline" hidden>, <strong></strong></span>,
+        and all contributors.
+      </div>
+      <nav class="ds-site-footer-links" aria-label="Site navigation">
+        <a href="https://info.arxiv.org/about">About</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help">Help</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help/contact.html">Contact</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help/subscribe">Subscribe</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help/license/index.html">Copyright</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help/policies/privacy_policy.html">Privacy</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://info.arxiv.org/help/web_accessibility.html">Accessibility</a>
+        <span class="ds-site-footer-sep" aria-hidden="true">&middot;</span>
+        <a href="https://status.arxiv.org" target="_blank" rel="noopener noreferrer">Operational Status<span class="is-sr-only"> (opens in new tab)</span></a>
+      </nav>
+    </div>
+
+    <div class="ds-site-footer-funders" aria-label="Major funders">
+      <div class="ds-site-footer-funders-label">Major funding support from</div>
+      <div class="ds-site-footer-funders-logos">
+        <a class="ds-funder-link" href="https://www.simonsfoundation.org/" target="_blank" rel="noopener noreferrer">
+          <img class="ds-funder-logo" src="/static/base/1.0.1/images/funders/simons-foundation.png" alt="Simons Foundation">
+        </a>
+        <a class="ds-funder-link" href="https://www.sfi.org.bm/" target="_blank" rel="noopener noreferrer">
+          <img class="ds-funder-logo" src="/static/base/1.0.1/images/funders/simons-foundation-international.png" alt="Simons Foundation International">
+        </a>
+        <a class="ds-funder-link" href="https://www.schmidtsciences.org/" target="_blank" rel="noopener noreferrer">
+          <img class="ds-funder-logo" src="/static/base/1.0.1/images/funders/schmidt-sciences.png" alt="Schmidt Sciences">
+        </a>
+      </div>
+    </div>
+  </div>
+</footer><div id="fixed-buttons-container">
+  <a id="disable-reading-mode-btn" class="header-button" href="javascript:toggleReadingMode();"
+    title="Disable reading mode, show header and footer">
+    <svg role="presentation" height="1.25rem"
+      viewBox="0 0 448 512"><!--!Font Awesome Free v7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free Copyright 2026 Fonticons, Inc.-->
+      <path
+        d="M0 96C0 78.3 14.3 64 32 64l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 128C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32l384 0c17.7 0 32 14.3 32 32s-14.3 32-32 32L32 288c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32L32 448c-17.7 0-32-14.3-32-32s14.3-32 32-32l384 0c17.7 0 32 14.3 32 32z" />
+    </svg>
+  </a>
+</div></body>
+</html>

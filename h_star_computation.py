@@ -121,9 +121,10 @@ def create_features(df, lags, horizons, meteo_vars):
     for lag in lags:
         df[f'pm10_lag{lag}'] = df['pm10'].shift(lag)
     
-    # Create target variables (forward shift)
+    # Create target variables and target dates (forward shift)
     for h in horizons:
         df[f'pm10_h{h}'] = df['pm10'].shift(-h)
+        df[f'target_date_h{h}'] = df['date'].shift(-h)
     
     # Remove rows with NaN lags/targets
     df = df.dropna()
@@ -178,17 +179,29 @@ def train_xgboost_models(df_train, lags, horizons, meteo_vars, xgb_params):
     lag_cols = [f'pm10_lag{lag}' for lag in lags]
     feature_cols = lag_cols + [v for v in meteo_vars if v in df_train.columns]
     
-    X_train = df_train[feature_cols].fillna(df_train[feature_cols].mean())
+    X_train_base = df_train[feature_cols].fillna(df_train[feature_cols].mean())
     
     # Fit scaler on training data ONLY
     scaler = MinMaxScaler()
-    scaler.fit(X_train)
-    X_train_scaled = scaler.transform(X_train)
+    scaler.fit(X_train_base)
     
     models = {}
+    train_end_date = df_train['date'].max()
     
     for h in horizons:
-        y_train = df_train[f'pm10_h{h}'].values
+        # Enforce target_date <= train_end using effective target date derived from shift(-h)
+        target_date_col = f'target_date_h{h}'
+        mask_h = df_train[target_date_col] <= train_end_date
+        tr_h = df_train.loc[mask_h].copy()
+        
+        # Verify boundary rule with effective target date
+        max_target_date = tr_h[target_date_col].max()
+        assert max_target_date <= train_end_date, f"Target leakage detected for h={h}: {max_target_date} > {train_end_date}"
+        
+        X_train_h = tr_h[feature_cols].fillna(tr_h[feature_cols].mean())
+        y_train = tr_h[f'pm10_h{h}'].values
+        
+        X_train_scaled = scaler.transform(X_train_h)
         
         # Train model
         model = xgb.XGBRegressor(**xgb_params)
@@ -227,9 +240,9 @@ def evaluate_h_star(df_test, models, scaler, lags, horizons, meteo_vars, pm10_mi
     for h in horizons:
         # Get test data for this horizon
         target_col = f'pm10_h{h}'
-        lag_col = 'pm10_lag1'
+        pers_col = 'pm10' # y_t persistence baseline (pm10 at origin date t)
         
-        mask = df_test[target_col].notna()
+        mask = df_test[target_col].notna() & df_test[pers_col].notna()
         y_test = df_test.loc[mask, target_col].values
         X_test = df_test.loc[mask, feature_cols].fillna(0)
         
@@ -239,8 +252,8 @@ def evaluate_h_star(df_test, models, scaler, lags, horizons, meteo_vars, pm10_mi
         # ML predictions (in original scale)
         pred_ml = models[h].predict(X_test_scaled)
         
-        # Persistence baseline
-        pers_vals = df_test.loc[mask, lag_col].values
+        # Persistence baseline y_t
+        pers_vals = df_test.loc[mask, pers_col].values
         
         # Metrics
         rmse_ml = np.sqrt(mean_squared_error(y_test, pred_ml))

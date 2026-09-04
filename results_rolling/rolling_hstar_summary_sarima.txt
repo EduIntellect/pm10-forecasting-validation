@@ -8,7 +8,7 @@ Horizons: [1, 2, 3, 4, 5, 6, 7]
 Fold-validity threshold: base test valid obs >= 15
 Minimum train per origin: 60
 Forecast validation: all finite and abs(value) <= 500.0
-Update strategy: refit_full_per_origin
+Update strategy: fit_once_per_fold_append_refit_false
 
 Selected SARIMA order: order=(2, 0, 2), seasonal_order=(0, 1, 1, 7)
 Valid fold months (>=1 valid row): 47
@@ -20,7 +20,7 @@ Mean skill by horizon:
   h=1: mean=0.027, std=0.196, n_rows=47
   h=2: mean=0.119, std=0.205, n_rows=47
   h=3: mean=0.144, std=0.254, n_rows=47
-  h=4: mean=0.167, std=0.258, n_rows=47
+  h=4: mean=0.168, std=0.258, n_rows=47
   h=5: mean=0.189, std=0.273, n_rows=47
   h=6: mean=0.203, std=0.305, n_rows=47
   h=7: mean=0.192, std=0.397, n_rows=47

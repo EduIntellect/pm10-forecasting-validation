@@ -76,6 +76,7 @@ def add_features_targets(df: pd.DataFrame) -> pd.DataFrame:
 
     for h in HORIZONS:
         out[f"pm10_h{h}"] = out["pm10"].shift(-h)
+        out[f"target_date_h{h}"] = out["date"].shift(-h)
 
     return out
 
@@ -127,13 +128,18 @@ def evaluate_rolling_xgb(df: pd.DataFrame) -> pd.DataFrame:
 
         for h in HORIZONS:
             target_col = f"pm10_h{h}"
+            target_date_col = f"target_date_h{h}"
 
-            # Horizon-specific train set (drop rows missing any required field).
-            tr_cols = feature_cols + [target_col]
-            train_h = df_train_base.dropna(subset=tr_cols)
+            # Horizon-specific train set enforcing target_date <= train_end < fold_start using effective target date
+            tr_cols = feature_cols + [target_col, target_date_col]
+            mask_boundary = df_train_base[target_date_col] <= train_end
+            train_h = df_train_base.loc[mask_boundary].dropna(subset=tr_cols)
 
             if train_h.empty:
                 continue
+
+            max_target_date = train_h[target_date_col].max()
+            assert max_target_date < fold_start, f"Rolling leakage detected fold {fold_start.date()} h={h}: {max_target_date.date()} >= {fold_start.date()}"
 
             X_train = train_h[feature_cols]
             y_train = train_h[target_col].values
