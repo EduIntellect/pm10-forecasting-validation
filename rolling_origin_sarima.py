@@ -51,8 +51,10 @@ MAX_FORECAST_ABS = 500.0
 SEASONAL_PERIOD = 7
 
 # Update strategy note required by protocol.
-# We use full refit per origin for methodological clarity and stability.
-UPDATE_STRATEGY = "fit_once_per_fold_append_refit_false"
+# We fit once per fold, then update state per origin via append(refit=False)
+# (no daily parameter re-estimation); if append is unavailable or fails,
+# we fall back to the fold-level static forecast from the initial fit.
+UPDATE_STRATEGY = "fit_once_per_fold_then_append_refit_false"
 
 
 def load_data(path: Path) -> pd.DataFrame:
